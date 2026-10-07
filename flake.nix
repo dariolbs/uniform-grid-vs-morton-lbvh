@@ -8,17 +8,23 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
 
-      # Lean TeX Live set: base scheme plus exactly the packages the
-      # template and acmart (sigplan, pdfLaTeX) pull in.
-      tex = pkgs.texlive.combine {
-        inherit (pkgs.texlive)
-          scheme-basic
-          acmart caption subcaption multirow array
-          amsmath amscls etoolbox iftex microtype geometry xkeyval
-          environ trimspaces comment
-          libertine newtxmath zi4 pifont
-          latexmk;
-      };
+      # Lean TeX Live environment. Current TeX Live merged some packages,
+      # and acmart declares NO deps in tlpdb, so it's assembled explicitly:
+      #   caption   -> also ships subcaption.sty
+      #   newtx     -> also ships newtxmath (acmart math fonts)
+      #   inconsolata -> ships the zi4 Type-1 fonts acmart uses for \tt
+      #   psnfss    -> ships pifont, helvet, courier, mathptmx, times
+      #   preprint  -> ships balance.sty
+      #   ncctools  -> ships manyfoot.sty
+      tex = pkgs.texliveSmall.withPackages (ps: [
+        ps.acmart ps.caption ps.multirow
+        ps.amsmath ps.amscls ps.etoolbox ps.iftex ps.microtype ps.geometry ps.xkeyval
+        ps.environ ps.trimspaces ps.comment ps.xstring
+        ps.libertine ps.newtx ps.inconsolata ps.psnfss
+        ps.preprint ps.ncctools ps.pbalance ps.ifmtarg
+        ps.framed ps.totpages ps.zref ps.hyperxmp ps.draftwatermark
+        ps.latexmk
+      ]);
     in {
       packages.${system}.default = pkgs.stdenvNoCC.mkDerivation {
         pname = "ppc-paper";
