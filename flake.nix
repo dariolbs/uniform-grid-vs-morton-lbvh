@@ -36,12 +36,17 @@
 
         buildPhase = ''
           export HOME="$TMPDIR"  # latexmk needs a real HOME inside the sandbox
-          latexmk -pdf -interaction=nonstopmode template.tex
+          root="$PWD"
+          cd "$root/latex"
+          for f in *.tex; do
+            latexmk -pdf -interaction=nonstopmode "$f"
+          done
+          cd "$root"
         '';
 
         installPhase = ''
           mkdir -p "$out"
-          cp template.pdf "$out/paper.pdf"
+          cp latex/build/*.pdf "$out"/
         '';
       };
 

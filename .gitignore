@@ -13,5 +13,5 @@ result-*
 *.synctex.gz
 *.toc
 
-# Generated PDF (rebuild with: nix build / latexmk)
-template.pdf
+# Generated build output (rebuild with: nix build / latexmk)
+build/
