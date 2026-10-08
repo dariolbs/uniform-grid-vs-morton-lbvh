@@ -1,3 +1,3 @@
-# Keep all generated files out of the project root.
-# The PDF and every aux/log/bbl artifact land in build/.
-$out_dir = 'build';
+# Build output (PDF plus aux/log/bbl) goes to ./result at the project root.
+# latexmk runs from latex/, so the path is relative to that directory.
+$out_dir = '../result';

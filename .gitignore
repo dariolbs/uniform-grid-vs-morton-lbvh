@@ -1,6 +1,5 @@
-# Nix build output
+# Generated build output (created by ./build.sh)
 result
-result-*
 
 # LaTeX build artifacts
 *.aux
@@ -12,6 +11,3 @@ result-*
 *.out
 *.synctex.gz
 *.toc
-
-# Generated build output (rebuild with: nix build / latexmk)
-build/

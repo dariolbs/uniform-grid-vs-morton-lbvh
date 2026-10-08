@@ -1,5 +1,5 @@
 {
-  description = "PPC paper — acmart/sigplan build";
+  description = "PPC paper — acmart/sigplan toolchain";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
@@ -26,30 +26,9 @@
         ps.latexmk
       ]);
     in {
-      packages.${system}.default = pkgs.stdenvNoCC.mkDerivation {
-        pname = "ppc-paper";
-        version = "0.1.0";
-        src = self;
-
-        nativeBuildInputs = [ tex ];
-        dontConfigure = true;
-
-        buildPhase = ''
-          export HOME="$TMPDIR"  # latexmk needs a real HOME inside the sandbox
-          root="$PWD"
-          cd "$root/latex"
-          for f in *.tex; do
-            latexmk -pdf -interaction=nonstopmode "$f"
-          done
-          cd "$root"
-        '';
-
-        installPhase = ''
-          mkdir -p "$out"
-          cp latex/build/*.pdf "$out"/
-        '';
-      };
-
+      # Toolchain only. PDFs are produced by ./build.sh into ./result;
+      # there is intentionally no `nix build` package, so that ./result
+      # stays a real directory rather than a store symlink.
       devShells.${system}.default = pkgs.mkShell {
         packages = [ tex ];
       };
