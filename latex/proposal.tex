@@ -1,17 +1,19 @@
 %%
-%% PPC topic proposal (single page). Same class as the faculty paper template.
+%% PPC topic proposal (single page). Structure follows the faculty template.
 %%
 \documentclass[sigplan]{acmart}
-\settopmatter{printacmref=false}
-\renewcommand\footnotetextcopyrightpermission[1]{}
-\setcopyright{none}
+\settopmatter{printacmref=false} % Removes citation information below abstract
+\renewcommand\footnotetextcopyrightpermission[1]{} % removes footnote with conference information in first column
+\usepackage{subcaption}
+\usepackage{caption}
+\usepackage{array}
+\usepackage{multirow}
 
 \begin{document}
 
-\title{Two-Level Parallelism in 2D Broad-Phase Collision Detection:\\
-Morton Order versus Uniform Grid}
+\title{Two-Level Parallel Collision Detection:\\ Morton Order vs.\ Uniform Grid}
 
-\author{D\'ario Batista}
+\author{D\'ario Batista - 60241}
 \affiliation{%
  \institution{
   Programa\c{c}\~ao Paralela e Concorrente \\
@@ -23,76 +25,87 @@ Morton Order versus Uniform Grid}
 \email{fc60241@alunos.fc.ul.pt}
 
 \begin{abstract}
-Can a Morton-code sort plus parallel sweep beat a uniform grid for 2D
-broad-phase collision detection when parallelism acts at two levels---OpenMP
-threads across partitions and AVX2 SIMD in the overlap test? The tension is
-locality versus imbalance: Z-order should feed SIMD, while clustered bodies
-should stress static partitions. Times come from a headless C++ harness
-around the broad phase; a GPU renderer is only for inspection.
+Broad-phase collision detection filters candidate pairs so physics engines,
+particles, and games need not test every body against every other. Uniform
+grids are the usual CPU approach, but they parallelise poorly when bodies
+cluster: hot cells idle SIMD lanes and unbalance threads. Morton (Z-order)
+codes linearise 2D proximity so neighbours sit together in memory, which
+should feed SIMD, yet a static split of that order may still be imbalanced
+under the same clustering. This project studies that two-level tradeoff:
+threads across partitions, and SIMD in the inner overlap test.
 \end{abstract}
 
-\pagestyle{plain}
+\keywords{collision detection, Morton codes, spatial partitioning, parallelism, SIMD}
+
+\pagestyle{plain} % removes running headers
+
 \maketitle
 
-\section{Motivation}
+\section{Introduction}
 
-Broad-phase collision detection avoids $O(n^2)$ pairwise tests in physics
-engines, particles, and games~\cite{ericson2004}. Uniform grids are the
-common CPU answer~\cite{teschner2003}, but clustered bodies create hot cells
-and thread imbalance. Morton/Z-order codes~\cite{morton1966} linearise 2D
-proximity so a sort plus linear sweep recovers neighbours in 1D, the layout
-GPU BVH builders exploit~\cite{karras2012}. The sequential comparison is
-well known; the \emph{parallel} one is what this course grades. A negative
-result is acceptable.
+\noindent\textbf{Context.}
+Real-time 2D simulations---games, particles, crowds---repeatedly ask which
+bodies might overlap. The \emph{broad phase} is that filter; a later narrow
+phase tests the surviving pairs exactly.
 
-\section{Research questions}
+\noindent\textbf{Problem.}
+A naive all-pairs test is $O(n^2)$ and does not scale. Spatial partitioning
+cuts the candidate set, but the parallel question remains: how should that
+work be split across CPU threads, and how should the inner tests use SIMD,
+when the spatial distribution is not uniform? Clustered bodies are common in
+play (pile-ups, swarms) and are exactly where a uniform grid creates hot cells.
 
-\noindent\textbf{RQ1.} How do a Morton-sorted sweep and a uniform grid scale
-with thread count under uniform versus clustered 2D load?\\
-\noindent\textbf{RQ2.} Does Morton order increase the SIMD-over-scalar
-benefit relative to the grid, at 1 thread and at maximum threads?
+\noindent\textbf{Motivation.}
+Load imbalance versus data locality is a core parallel-systems tradeoff.
+Collision detection is a real bottleneck; knowing \emph{when} Morton order
+helps thread scaling and SIMD gain matters for 2D physics and particle
+pipelines. The sequential comparison is known; the two-level parallel
+comparison under controlled skew is what this study adds.
 
-\section{Method}
+\noindent\textbf{Goals.}
+(1)~How a Morton-sorted sweep and a uniform grid scale with thread count
+under uniform versus clustered 2D load.
+(2)~Whether Morton order increases the benefit of SIMD over a scalar kernel,
+relative to the grid. Background, related work, planned approach, and remaining
+work follow.
 
-Two broad phases in C++17 with OpenMP over SoA arrays ($x[],y[],r[]$), 2D
-circles, and a brute-force oracle on small $n$ for correctness. \textbf{Grid:}
-uniform cells, bodies compacted per cell, cells parallelised with
-OpenMP (\texttt{static} and \texttt{guided}). \textbf{Morton:} 2D$\to$1D
-encode, parallel sort, segmented sweep over the sorted array. The inner
-overlap test has two twins: an explicit AVX2 kernel and a scalar kernel with
-auto-vectorisation \emph{off}---without that split RQ2 is fiction.
+\section{Background} \label{sec:background}
 
-\noindent\textbf{Factors.} Algorithm (grid, Morton); distribution (uniform,
-clustered); threads (1, 2, 4, 8, 16, for RQ1); SIMD (scalar, explicit AVX2,
-for RQ2); size $n=10^5$ primary, $10^4$ as a check.
+A uniform grid divides the world into cells and only tests bodies that share
+a cell. Morton codes interleave the bits of two coordinates into a 1D key;
+sorting by that key places spatial neighbours near each other and enables a
+linear sweep. Parallelism then has two levels: threads over cells or over
+segments of the sorted array, and SIMD inside the overlap test. The working
+hypothesis is that Z-order locality helps the inner level, while clustering
+stresses the outer level for both strategies.
 
-\noindent\textbf{Measures.} Wall-clock of the broad phase only (not the full
-frame), speedup vs.\ 1-thread scalar, SIMD gain
-$T_{\mathrm{scalar}}/T_{\mathrm{SIMD}}$, plus diagnostics (candidate pairs,
-per-thread work). A GPU point sprite colours bodies by owning thread so
-imbalance is visible; FPS is not a result. Statistics: $\geq 30$ repetitions
-after warm-up, 95\% CIs, pre-registered contrasts per RQ (not a four-way
-ANOVA as the lead test), effect size. \emph{Out of scope:} game loop,
-render time, GPU compute, 3D, narrow-phase as the metric, language runtimes.
-
-\section{Experimental setup}
-
-AMD Ryzen 7 5700X (8 cores / 16 threads, AVX2, 32\,MiB L3), Linux, GCC or
-Clang with exact flags reported. Threads run to 16, so 8$\to$16 measures SMT.
-The harness pins threads, requests the performance governor, discards warm-up
-runs, and reports confidence intervals.
-
-\section{Related work}
+\section{Related Work} \label{sec:relatedwork}
 
 Spatial hashing~\cite{teschner2003} and sweep-and-prune~\cite{cohen1995icollide}
 are the classical broad phases; Ericson surveys the design
-space~\cite{ericson2004}. Morton codes are standard for parallel GPU BVH
-construction~\cite{karras2012}, but that is GPU tree-build, not CPU
-two-level 2D broad-phase under controlled skew. This study adds original
-measurements of OpenMP $\times$ AVX2 $\times$ grid-vs-Morton $\times$
-uniform-vs-clustered on stated hardware.
+space~\cite{ericson2004}. Morton codes~\cite{morton1966} are standard for
+parallel GPU BVH construction~\cite{karras2012}, but that literature is GPU
+tree-build, not CPU two-level 2D broad-phase under controlled skew. This
+study adds original measurements of that combination.
 
-{\footnotesize
+\section{Approach} \label{sec:approach}
+
+Two parallel 2D broad phases will be implemented in C++: a uniform grid
+(cells packed, then processed in parallel) and a Morton-sorted sweep (encode,
+sort, segmented scan), with a brute-force oracle on small inputs for
+correctness. Both use threads to partition work and SIMD in the inner overlap
+test. Workloads include uniform and clustered distributions, so imbalance is
+part of the question. Times are of the broad phase itself.
+
+\section{Forthcoming Work and Conclusions} \label{sec:conclusions}
+
+By the progress check-in (11~Nov) both algorithms and a headless harness
+should be running; the comparison and the paper follow (due 2~Dec). There are
+no results yet. This proposal asks a specific, measurable question about
+two-level parallelism in a problem that appears in engines.
+
+\enlargethispage{5\baselineskip}
+{\scriptsize
 \setlength{\bibsep}{0pt}
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{refs}
