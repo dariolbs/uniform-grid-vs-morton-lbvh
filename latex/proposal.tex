@@ -1,114 +1,131 @@
-%%
-%% PPC topic proposal (single page). Structure follows the faculty template.
-%%
 \documentclass[sigplan]{acmart}
-\settopmatter{printacmref=false} % Removes citation information below abstract
-\renewcommand\footnotetextcopyrightpermission[1]{} % removes footnote with conference information in first column
-\usepackage{subcaption}
-\usepackage{caption}
-\usepackage{array}
-\usepackage{multirow}
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+% Rótulos em português (o acmart usa-os em inglês por omissão).
+\renewcommand\abstractname{Resumo}
+\renewcommand\keywordsname{Palavras-chave}
+\renewcommand\refname{Referências}
 
 \begin{document}
 
-\title{Two-Level Parallel Collision Detection:\\ Morton Order vs.\ Uniform Grid}
+\title{Grelhas Uniformes vs. BVHs Baseadas em Códigos de
+Morton para Deteção Paralela de Colisões}
 
-\author{D\'ario Batista - 60241}
+\author{Dário Batista - nº60241}
 \affiliation{%
- \institution{
-  Programa\c{c}\~ao Paralela e Concorrente \\
-  Mestrado em Engenharia Inform\'atica \\
-  Faculdade de Ci\^encias, Universidade de Lisboa}
+ \institution{Programação Paralela e Concorrente \\
+ Mestrado em Engenharia Informática \\
+ Faculdade de Ciências, Universidade de Lisboa}
  \city{Lisboa}
  \country{Portugal}
- }
-\email{fc60241@alunos.fc.ul.pt}
+}
+\email{fc60241@fc.ul.pt}
 
 \begin{abstract}
-Broad-phase collision detection filters candidate pairs so physics engines,
-particles, and games need not test every body against every other. Uniform
-grids are the usual CPU approach, but they parallelise poorly when bodies
-cluster: hot cells idle SIMD lanes and unbalance threads. Morton (Z-order)
-codes linearise 2D proximity so neighbours sit together in memory, which
-should feed SIMD, yet a static split of that order may still be imbalanced
-under the same clustering. This project studies that two-level tradeoff:
-threads across partitions, and SIMD in the inner overlap test.
+Este projeto pretende comparar experimentalmente duas
+abordagens paralelas para a deteção ampla de colisões:
+grelhas uniformes e hierarquias de volumes delimitadores
+lineares (\textit{Linear Bounding Volume Hierarchies},
+LBVH) construídas com códigos de Morton. Pretende-se
+avaliar o impacto da distribuição espacial dos objetos,
+da variação das suas dimensões e do número de
+\textit{threads} no desempenho e na escalabilidade
+das duas abordagens. A avaliação será realizada através
+de medições dos tempos de construção e de deteção de
+pares candidatos, permitindo identificar os cenários
+em que cada abordagem apresenta melhores resultados.
 \end{abstract}
 
-\keywords{collision detection, Morton codes, spatial partitioning, parallelism, SIMD}
+\keywords{Programação paralela, deteção de colisões,
+grelhas uniformes, códigos de Morton, BVH}
 
-\pagestyle{plain} % removes running headers
-
+\pagestyle{plain}
 \maketitle
 
-\section{Introduction}
+\section{Introdução}
 
-\noindent\textbf{Context.}
-Real-time 2D simulations---games, particles, crowds---repeatedly ask which
-bodies might overlap. The \emph{broad phase} is that filter; a later narrow
-phase tests the surviving pairs exactly.
+A deteção de colisões é uma operação importante em
+aplicações como a simulação física e os motores de jogos.
+A fase de deteção ampla procura reduzir o número de pares
+de objetos que necessitam de testes geométricos mais
+dispendiosos. Este projeto pretende responder à seguinte
+questão: como se comparam as grelhas uniformes e as BVHs
+lineares baseadas em códigos de Morton em termos de
+desempenho e escalabilidade paralela, considerando
+diferentes distribuições espaciais?
 
-\noindent\textbf{Problem.}
-A naive all-pairs test is $O(n^2)$ and does not scale. Spatial partitioning
-cuts the candidate set, but the parallel question remains: how should that
-work be split across CPU threads, and how should the inner tests use SIMD,
-when the spatial distribution is not uniform? Clustered bodies are common in
-play (pile-ups, swarms) and are exactly where a uniform grid creates hot cells.
+O objetivo é identificar os fatores que determinam
+a eficiência de cada abordagem, tendo em conta o custo
+de construção das estruturas e a geração de pares
+candidatos.
 
-\noindent\textbf{Motivation.}
-Load imbalance versus data locality is a core parallel-systems tradeoff.
-Collision detection is a real bottleneck; knowing \emph{when} Morton order
-helps thread scaling and SIMD gain matters for 2D physics and particle
-pipelines. The sequential comparison is known; the two-level parallel
-comparison under controlled skew is what this study adds.
+\section{Enquadramento e Trabalho Relacionado}
 
-\noindent\textbf{Goals.}
-(1)~How a Morton-sorted sweep and a uniform grid scale with thread count
-under uniform versus clustered 2D load.
-(2)~Whether Morton order increases the benefit of SIMD over a scalar kernel,
-relative to the grid. Background, related work, planned approach, and remaining
-work follow.
+As grelhas uniformes distribuem os objetos por células
+espaciais, permitindo uma identificação eficiente de
+pares candidatos quando a distribuição e as dimensões
+dos objetos são adequadas. Em contrapartida, regiões
+densas podem aumentar o número de candidatos. As BVHs
+organizam volumes delimitadores hierarquicamente,
+permitindo descartar regiões irrelevantes durante as
+consultas. A utilização de códigos de Morton facilita
+a construção paralela de BVHs lineares através da
+ordenação espacial dos objetos.
 
-\section{Background} \label{sec:background}
+Trabalhos anteriores exploraram a utilização de
+\textit{spatial hashing} na deteção de colisões
+\cite{teschner2003} e a construção paralela de BVHs
+em GPUs \cite{lauterbach2009,karras2012}. Este projeto
+propõe uma comparação experimental destas abordagens,
+centrada na escalabilidade paralela e no impacto das
+características das cenas.
 
-A uniform grid divides the world into cells and only tests bodies that share
-a cell. Morton codes interleave the bits of two coordinates into a 1D key;
-sorting by that key places spatial neighbours near each other and enables a
-linear sweep. Parallelism then has two levels: threads over cells or over
-segments of the sorted array, and SIMD inside the overlap test. The working
-hypothesis is that Z-order locality helps the inner level, while clustering
-stresses the outer level for both strategies.
+\section{Metodologia}
 
-\section{Related Work} \label{sec:relatedwork}
+Serão implementadas ou adaptadas versões paralelas
+das duas abordagens, preferencialmente em C++ com
+OpenMP. Os testes utilizarão cenas com diferentes
+números de objetos, distribuições espaciais e dimensões,
+variando também o número de \textit{threads}. Serão
+medidos os tempos de construção, os tempos de geração
+de pares candidatos e o tempo total de execução. A
+análise incluirá o \textit{speedup} e a eficiência
+paralela, garantindo que ambas as abordagens detetam
+todos os pares efetivamente em colisão.
 
-Spatial hashing~\cite{teschner2003} and sweep-and-prune~\cite{cohen1995icollide}
-are the classical broad phases; Ericson surveys the design
-space~\cite{ericson2004}. Morton codes~\cite{morton1966} are standard for
-parallel GPU BVH construction~\cite{karras2012}, but that literature is GPU
-tree-build, not CPU two-level 2D broad-phase under controlled skew. This
-study adds original measurements of that combination.
+\section{Trabalho Futuro e Conclusões}
 
-\section{Approach} \label{sec:approach}
+O trabalho será desenvolvido em quatro etapas:
+revisão bibliográfica, implementação e validação,
+execução das experiências e análise dos resultados.
+Espera-se caracterizar as condições em que cada
+abordagem apresenta melhor desempenho e compreender
+como a distribuição espacial e o paralelismo
+influenciam os resultados. A principal contribuição
+será uma comparação experimental reproduzível,
+fundamentada em medições realizadas na plataforma
+de teste selecionada.
 
-Two parallel 2D broad phases will be implemented in C++: a uniform grid
-(cells packed, then processed in parallel) and a Morton-sorted sweep (encode,
-sort, segmented scan), with a brute-force oracle on small inputs for
-correctness. Both use threads to partition work and SIMD in the inner overlap
-test. Workloads include uniform and clustered distributions, so imbalance is
-part of the question. Times are of the broad phase itself.
+\begin{thebibliography}{3}
 
-\section{Forthcoming Work and Conclusions} \label{sec:conclusions}
+\bibitem{teschner2003}
+M. Teschner et al.
+\newblock Optimized Spatial Hashing for Collision Detection
+of Deformable Objects.
+\newblock In \textit{Vision, Modeling, and Visualization},
+2003.
 
-By the progress check-in (11~Nov) both algorithms and a headless harness
-should be running; the comparison and the paper follow (due 2~Dec). There are
-no results yet. This proposal asks a specific, measurable question about
-two-level parallelism in a problem that appears in engines.
+\bibitem{lauterbach2009}
+C. Lauterbach et al.
+\newblock Fast BVH Construction on GPUs.
+\newblock \textit{Computer Graphics Forum}, 28(2), 2009.
 
-\enlargethispage{5\baselineskip}
-{\scriptsize
-\setlength{\bibsep}{0pt}
-\bibliographystyle{ACM-Reference-Format}
-\bibliography{refs}
-}
+\bibitem{karras2012}
+T. Karras.
+\newblock Maximizing Parallelism in the Construction of
+BVHs, Octrees, and k-d Trees.
+\newblock In \textit{High Performance Graphics}, 2012.
+
+\end{thebibliography}
 
 \end{document}
