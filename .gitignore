@@ -1,8 +1,17 @@
-# Generated LaTeX output
-result
+# C/C++ build output and local tooling
 /build/
+/.cache/
+/compile_commands.json
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
 
-# LaTeX build artifacts
+# Generated LaTeX output (also used by build.sh)
+/result/
 *.aux
 *.bbl
 *.blg
@@ -12,3 +21,17 @@ result
 *.out
 *.synctex.gz
 *.toc
+*.bcf
+*.run.xml
+*.idx
+*.ind
+*.ilg
+*.nav
+*.snm
+*.vrb
+
+# Editor and operating-system files
+*~
+*.swp
+*.swo
+.DS_Store
