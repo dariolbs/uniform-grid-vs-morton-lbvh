@@ -22,18 +22,11 @@ Morton para Deteção Paralela de Colisões}
 \email{fc60241@fc.ul.pt}
 
 \begin{abstract}
-Este projeto pretende comparar experimentalmente duas
-abordagens paralelas para a deteção ampla de colisões:
-grelhas uniformes e hierarquias de volumes delimitadores
-lineares (\textit{Linear Bounding Volume Hierarchies},
-LBVH) construídas com códigos de Morton. Pretende-se
-avaliar o impacto da distribuição espacial dos objetos,
-da variação das suas dimensões e do número de
-\textit{threads} no desempenho e na escalabilidade
-das duas abordagens. A avaliação será realizada através
-de medições dos tempos de construção e de deteção de
-pares candidatos, permitindo identificar os cenários
-em que cada abordagem apresenta melhores resultados.
+Este projeto compara grelhas uniformes e hierarquias lineares
+de volumes delimitadores (LBVH) com códigos de Morton para a
+deteção paralela de colisões. Serão estudados os efeitos da
+distribuição e dimensão dos objetos e do número de \textit{threads},
+medindo os custos de construção e consulta em C++ numa CPU multicore.
 \end{abstract}
 
 \keywords{Programação paralela, deteção de colisões,
@@ -44,67 +37,52 @@ grelhas uniformes, códigos de Morton, BVH}
 
 \section{Introdução}
 
-A deteção de colisões é uma operação importante em
-aplicações como a simulação física e os motores de jogos.
-A fase de deteção ampla procura reduzir o número de pares
-de objetos que necessitam de testes geométricos mais
-dispendiosos. Este projeto pretende responder à seguinte
-questão: como se comparam as grelhas uniformes e as BVHs
-lineares baseadas em códigos de Morton em termos de
-desempenho e escalabilidade paralela, considerando
-diferentes distribuições espaciais?
-
-O objetivo é identificar os fatores que determinam
-a eficiência de cada abordagem, tendo em conta o custo
-de construção das estruturas e a geração de pares
-candidatos.
+Na simulação física e nos motores de jogos, a deteção ampla reduz
+os pares sujeitos a testes geométricos dispendiosos. Pergunta
+principal: como variam o desempenho e a escalabilidade de grelhas
+uniformes e LBVH perante diferentes cenas?
 
 \section{Enquadramento e Trabalho Relacionado}
 
-As grelhas uniformes distribuem os objetos por células
-espaciais, permitindo uma identificação eficiente de
-pares candidatos quando a distribuição e as dimensões
-dos objetos são adequadas. Em contrapartida, regiões
-densas podem aumentar o número de candidatos. As BVHs
-organizam volumes delimitadores hierarquicamente,
-permitindo descartar regiões irrelevantes durante as
-consultas. A utilização de códigos de Morton facilita
-a construção paralela de BVHs lineares através da
-ordenação espacial dos objetos.
+As grelhas associam objetos a células, mas densidade e objetos grandes
+podem aumentar inserções e testes. As BVHs podam regiões irrelevantes;
+códigos de Morton ordenam espacialmente os objetos e permitem construir
+uma LBVH. Estudos anteriores abordam \textit{spatial hashing}
+\cite{teschner2003} e construção paralela de BVHs, sobretudo em GPUs
+\cite{lauterbach2009,karras2012}; aqui compara-se a escalabilidade em CPU.
 
-Trabalhos anteriores exploraram a utilização de
-\textit{spatial hashing} na deteção de colisões
-\cite{teschner2003} e a construção paralela de BVHs
-em GPUs \cite{lauterbach2009,karras2012}. Este projeto
-propõe uma comparação experimental destas abordagens,
-centrada na escalabilidade paralela e no impacto das
-características das cenas.
+\section{Perguntas, Hipóteses e Variáveis}
 
-\section{Metodologia}
+\noindent\textbf{Perguntas.} (Q1) Como o número de \textit{threads}
+afeta os tempos de construção e consulta? (Q2) Como a distribuição
+espacial e a variação das dimensões alteram o desempenho relativo?
 
-Serão implementadas ou adaptadas versões paralelas
-das duas abordagens, preferencialmente em C++ com
-OpenMP. Os testes utilizarão cenas com diferentes
-números de objetos, distribuições espaciais e dimensões,
-variando também o número de \textit{threads}. Serão
-medidos os tempos de construção, os tempos de geração
-de pares candidatos e o tempo total de execução. A
-análise incluirá o \textit{speedup} e a eficiência
-paralela, garantindo que ambas as abordagens detetam
-todos os pares efetivamente em colisão.
+\noindent\textbf{Hipóteses.} (H1) Com objetos de dimensão semelhante
+e distribuição uniforme, a grelha terá menor tempo total. (H2) Cenas
+agrupadas ou com dimensões muito variáveis aumentarão os testes de
+candidatos da grelha, favorecendo relativamente a LBVH. (H3) Na LBVH,
+a geração independente dos códigos de Morton escalará melhor do que a
+ordenação global e a montagem da árvore.
 
-\section{Trabalho Futuro e Conclusões}
+\noindent\textbf{Metodologia e variáveis.} Em C++ numa CPU multicore,
+o paralelismo será implementado com threads de memória partilhada e
+aplicado à construção e à consulta. A API de threads será escolhida após
+um protótipo de viabilidade e mantida igual nas duas abordagens durante
+as experiências. Variáveis independentes:
+distribuição, variação das dimensões, número de objetos e \textit{threads}.
+Usam-se AABBs 2D;
+fixam-se plataforma, compilador e parâmetros das estruturas, incluindo
+a regra do tamanho das células, e comparam-se as mesmas cenas em ambas
+as abordagens. Por cena, mede-se uma construção e uma consulta.
+Registam-se, por fase, os
+tempos de geração dos códigos, ordenação e montagem da LBVH, inserção
+na grelha e geração de pares; também o tempo total, \textit{speedup},
+eficiência e número de testes de sobreposição. A correção será validada
+comparando os pares com força bruta; os tempos serão obtidos com
+repetições e aquecimento.
 
-O trabalho será desenvolvido em quatro etapas:
-revisão bibliográfica, implementação e validação,
-execução das experiências e análise dos resultados.
-Espera-se caracterizar as condições em que cada
-abordagem apresenta melhor desempenho e compreender
-como a distribuição espacial e o paralelismo
-influenciam os resultados. A principal contribuição
-será uma comparação experimental reproduzível,
-fundamentada em medições realizadas na plataforma
-de teste selecionada.
+\noindent O estudo produzirá uma comparação experimental reproduzível
+e identificará os cenários em que cada abordagem é mais eficiente.
 
 \begin{thebibliography}{3}
 
