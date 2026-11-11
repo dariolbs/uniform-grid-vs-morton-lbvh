@@ -1,0 +1,31 @@
+CXX ?= c++
+CXXFLAGS ?= -O2 -g
+CPPFLAGS ?=
+
+BUILD_DIR := build
+INCLUDES := -Iinclude
+STANDARD := -std=c++17
+WARNINGS := -Wall -Wextra -Wpedantic
+LIB_SOURCES := src/uniform_grid.cpp src/morton_bvh.cpp src/brute_force.cpp
+HEADERS := $(wildcard include/collision/*.hpp)
+
+.PHONY: all test clean
+
+all: $(BUILD_DIR)/broadphase_demo
+
+$(BUILD_DIR):
+	mkdir -p $@
+
+$(BUILD_DIR)/broadphase_demo: $(LIB_SOURCES) src/main.cpp $(HEADERS) | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(STANDARD) $(WARNINGS) $(INCLUDES) \
+		$(LIB_SOURCES) src/main.cpp -o $@
+
+$(BUILD_DIR)/broadphase_tests: $(LIB_SOURCES) tests/test_broadphase.cpp $(HEADERS) | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(STANDARD) $(WARNINGS) $(INCLUDES) \
+		$(LIB_SOURCES) tests/test_broadphase.cpp -o $@
+
+test: $(BUILD_DIR)/broadphase_tests
+	./$(BUILD_DIR)/broadphase_tests
+
+clean:
+	rm -rf $(BUILD_DIR)

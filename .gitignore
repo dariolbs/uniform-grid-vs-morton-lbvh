@@ -1,5 +1,6 @@
-# Generated build output (created by ./build.sh)
+# Generated LaTeX output
 result
+/build/
 
 # LaTeX build artifacts
 *.aux
