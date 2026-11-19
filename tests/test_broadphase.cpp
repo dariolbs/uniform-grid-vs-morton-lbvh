@@ -29,6 +29,15 @@ void require_both_match(const std::vector<Aabb>& boxes, double cell_size,
     require(collision::validate_broadphase(
                 boxes, collision::morton_bvh_pairs),
             context + ": Morton BVH differs from brute force");
+    for (const std::size_t threads : {1u, 2u, 4u, 8u, 16u}) {
+        const auto parallel_grid = [cell_size, threads](
+                                       const std::vector<Aabb>& input) {
+            return collision::uniform_grid_pairs_parallel(input, cell_size,
+                                                          threads);
+        };
+        require(collision::validate_broadphase(boxes, parallel_grid),
+                context + ": parallel uniform grid differs from brute force");
+    }
 }
 
 void test_empty_and_single_box() {
@@ -102,6 +111,14 @@ void test_invalid_inputs() {
         rejected_cell_size = true;
     }
     require(rejected_cell_size, "zero cell size must be rejected");
+
+    bool rejected_thread_count = false;
+    try {
+        (void)collision::uniform_grid_pairs_parallel({}, 1.0, 0);
+    } catch (const std::invalid_argument&) {
+        rejected_thread_count = true;
+    }
+    require(rejected_thread_count, "zero thread count must be rejected");
 
     const std::vector<Aabb> invalid{{{2.0, 0.0}, {1.0, 1.0}}};
     bool rejected_box = false;

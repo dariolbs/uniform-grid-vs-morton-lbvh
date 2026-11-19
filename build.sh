@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Generate a PDF for every LaTeX source in latex/ into ./result.
-# ./result is a plain directory created by this script (not a Nix symlink).
+# Build every LaTeX source in latex/: intermediates go to ./latex-build and
+# PDFs are copied to ./result. Both are plain directories, not Nix symlinks.
 #
 # Run it directly (./build.sh); if latexmk is not on your PATH the script
 # re-runs itself inside the project's Nix dev shell.
@@ -11,6 +11,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 self="$(readlink -f "${BASH_SOURCE[0]}")"
 texdir="$root/latex"
 outdir="$root/result"
+builddir="$root/latex-build"
 
 if [[ ! -d "$texdir" ]]; then
   echo "error: $texdir does not exist" >&2
@@ -34,6 +35,7 @@ if [[ -L "$outdir" ]]; then
   rm -f "$outdir"
 fi
 mkdir -p "$outdir"
+mkdir -p "$builddir"
 
 cd "$texdir"
 shopt -s nullglob
@@ -46,7 +48,13 @@ fi
 
 for src in "${sources[@]}"; do
   echo "==> $src"
-  latexmk -pdf -interaction=nonstopmode "$src"
+  latexmk -pdf -interaction=nonstopmode -outdir="$builddir" "$src"
+  pdf="$builddir/${src%.tex}.pdf"
+  if [[ ! -f "$pdf" ]]; then
+    echo "error: expected PDF was not generated: $pdf" >&2
+    exit 1
+  fi
+  cp -- "$pdf" "$outdir/"
 done
 
 echo

@@ -12,6 +12,7 @@
 
 # Generated LaTeX output (also used by build.sh)
 /result/
+/latex-build/
 *.aux
 *.bbl
 *.blg

@@ -1,12 +1,8 @@
 # Collision broad-phase baselines
 
-Small, sequential C++17 implementations for studying broad-phase collision
-detection. The input objects are 2D axis-aligned bounding boxes (AABBs); a
-pair is reported when the two boxes overlap. Edge and point contact count as
-overlap.
-
-This is a correctness/learning baseline, not yet the parallel implementation
-described in the project proposal.
+Small C++17 implementations for studying broad-phase collision detection. The
+input objects are 2D axis-aligned bounding boxes (AABBs); a pair is reported
+when the two boxes overlap. Edge and point contact count as overlap.
 
 ## Implementations
 
@@ -15,6 +11,9 @@ described in the project proposal.
   sorted and deduplicated. The cell size is an input parameter: small cells
   increase the number of cells visited by large boxes; large cells increase
   the number of occupants and pair tests.
+- **Parallel uniform grid**: `uniform_grid_pairs_parallel` uses worker-local
+  cell maps and pair buffers. Map merging and final sorting/deduplication are
+  still sequential; this is an initial correctness/performance prototype.
 - **Morton BVH** (`src/morton_bvh.cpp`): computes a 32-bit Morton code (16 bits
   per axis) for each box center, sorts by `(code, input index)`, and builds a
   binary hierarchy by recursively splitting at common Morton prefixes. Equal
@@ -31,6 +30,7 @@ described in the project proposal.
 ```sh
 make
 make test
+make benchmark
 ./build/broadphase_demo
 ```
 
@@ -39,3 +39,8 @@ C++17 compiler and GNU Make.
 
 The tests cover empty/single-object scenes, overlap and contact, negative
 coordinates, duplicate Morton codes, invalid inputs, and seeded random scenes.
+The parallel grid is checked against brute force. The benchmark compares
+sequential and parallel grid timings on seeded uniform scenes, including
+per-phase medians for validation, insertion, map merging, pair generation, and
+cleanup. Pass a `UniformGridTimings` pointer to either grid function to collect
+the optional phase breakdown for a single call.

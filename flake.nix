@@ -26,8 +26,8 @@
         ps.latexmk
       ]);
     in {
-      # Toolchain only. PDFs are produced by ./build.sh into ./result;
-      # there is intentionally no `nix build` package, so that ./result
+      # Toolchain only. LaTeX intermediates go to ./latex-build and PDFs to
+      # ./result; there is intentionally no `nix build` package, so ./result
       # stays a real directory rather than a store symlink.
       devShells.${system}.default = pkgs.mkShell {
         packages = [ tex ];
