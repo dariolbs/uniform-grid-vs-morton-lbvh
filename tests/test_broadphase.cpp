@@ -1,4 +1,5 @@
 #include "collision/brute_force.hpp"
+#include "collision/benchmark_config.hpp"
 #include "collision/morton_bvh.hpp"
 #include "collision/uniform_grid.hpp"
 
@@ -82,6 +83,21 @@ void test_validator_rejects_incorrect_output() {
                     return Pairs{{0, 1}, {0, 1}};
                 }),
             "validator should reject duplicate pairs");
+}
+
+void test_benchmark_thread_count_selection() {
+    require(collision::benchmark::thread_counts_for_hardware(4) ==
+                std::vector<std::size_t>{1, 2, 4},
+            "four hardware threads should test 1, 2, and 4 workers");
+    require(collision::benchmark::thread_counts_for_hardware(16) ==
+                std::vector<std::size_t>{1, 4, 8, 16},
+            "sixteen hardware threads should test 1, 4, 8, and 16 workers");
+    require(collision::benchmark::thread_counts_for_hardware(8) ==
+                std::vector<std::size_t>{1, 2, 4, 8},
+            "eight hardware threads should test 1, 2, 4, and 8 workers");
+    require(collision::benchmark::thread_counts_for_hardware(0) ==
+                std::vector<std::size_t>{1},
+            "unknown hardware concurrency should keep the sequential baseline");
 }
 
 void test_negative_coordinates_and_duplicate_candidates() {
@@ -202,6 +218,7 @@ int main() {
         test_empty_and_single_box();
         test_overlap_and_touching();
         test_validator_rejects_incorrect_output();
+        test_benchmark_thread_count_selection();
         test_negative_coordinates_and_duplicate_candidates();
         test_identical_morton_codes_and_centers();
         test_invalid_inputs();

@@ -1,3 +1,4 @@
+#include "collision/benchmark_config.hpp"
 #include "collision/uniform_grid.hpp"
 
 #include <algorithm>
@@ -9,6 +10,7 @@
 #include <iostream>
 #include <random>
 #include <stdexcept>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -19,9 +21,9 @@ using collision::Pairs;
 
 constexpr double cell_size = 1.0;
 constexpr std::size_t repetitions = 11;
-// Keep the sequential baseline first; edit this list to configure the benchmark.
-constexpr std::array<std::size_t, 3> thread_counts{1, 2, 4};
 constexpr std::size_t phase_count = 8;
+using RepetitionSamples = std::array<double, repetitions>;
+using PhaseSamples = std::array<RepetitionSamples, phase_count>;
 
 std::vector<Aabb> make_scene(std::size_t count, std::uint64_t seed) {
     std::mt19937_64 random(seed);
@@ -76,6 +78,11 @@ std::array<double, phase_count> phase_values(
 
 int main() {
     try {
+        const unsigned int hardware_threads =
+            std::thread::hardware_concurrency();
+        const std::vector<std::size_t> thread_counts =
+            collision::benchmark::thread_counts_for_hardware(
+                hardware_threads);
         std::cout << "n,threads,total_q1_ms,total_median_ms,total_q3_ms,speedup,"
                      "profiled_total_ms,validation_ms,range_precompute_ms,"
                      "insertion_ms,merge_ms,worker_map_cleanup_ms,"
@@ -84,20 +91,16 @@ int main() {
             const std::vector<Aabb> boxes = make_scene(count, 60241 + count);
             const Pairs expected = collision::uniform_grid_pairs(boxes,
                                                                  cell_size);
-            std::array<std::array<double, repetitions>, thread_counts.size()>
-                samples{};
-            std::array<std::array<double, repetitions>, thread_counts.size()>
-                profiled_total{};
-            std::array<std::array<std::array<double, repetitions>, phase_count>,
-                       thread_counts.size()>
-                phase_samples{};
+            std::vector<RepetitionSamples> samples(thread_counts.size());
+            std::vector<RepetitionSamples> profiled_total(thread_counts.size());
+            std::vector<PhaseSamples> phase_samples(thread_counts.size());
 
             // Warm every implementation before collecting measurements.
             for (const std::size_t threads : thread_counts) {
                 const Pairs actual = run_grid(boxes, threads);
                 if (actual != expected) {
                     throw std::runtime_error(
-                        "parallel grid differs from sequential grid");
+                        "grid differs from sequential grid");
                 }
                 collision::UniformGridTimings ignored_timings;
                 const Pairs profiled =

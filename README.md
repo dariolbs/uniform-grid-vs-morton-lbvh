@@ -50,6 +50,9 @@ The parallel grid is checked against brute force. The benchmark compares
 sequential and parallel grid timings on seeded uniform scenes, including
 per-phase medians for validation, insertion, map merging, pair generation, and
 cleanup. Pass a `UniformGridTimings` pointer to either grid function to collect
-the optional phase breakdown for a single call. The tests also compare the
-parallel Morton LBVH against brute force, including repeated Morton codes and
-larger seeded scenes.
+the optional phase breakdown for a single call. Benchmark thread counts are
+selected from `std::thread::hardware_concurrency()`: the sequential baseline
+plus up to the three largest powers of two supported by the reported
+concurrency. The tests cover this selection rule and compare the parallel
+Morton LBVH against brute force, including repeated Morton codes and larger
+seeded scenes.
