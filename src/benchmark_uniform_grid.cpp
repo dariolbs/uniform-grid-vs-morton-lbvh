@@ -19,7 +19,8 @@ using collision::Pairs;
 
 constexpr double cell_size = 1.0;
 constexpr std::size_t repetitions = 11;
-constexpr std::array<std::size_t, 3> parallel_thread_counts{4, 8, 16};
+// Keep the sequential baseline first; edit this list to configure the benchmark.
+constexpr std::array<std::size_t, 3> thread_counts{1, 2, 4};
 constexpr std::size_t phase_count = 8;
 
 std::vector<Aabb> make_scene(std::size_t count, std::uint64_t seed) {
@@ -83,14 +84,13 @@ int main() {
             const std::vector<Aabb> boxes = make_scene(count, 60241 + count);
             const Pairs expected = collision::uniform_grid_pairs(boxes,
                                                                  cell_size);
-            std::array<std::array<double, repetitions>, 4> samples{};
-            std::array<std::array<double, repetitions>, 4> profiled_total{};
+            std::array<std::array<double, repetitions>, thread_counts.size()>
+                samples{};
+            std::array<std::array<double, repetitions>, thread_counts.size()>
+                profiled_total{};
             std::array<std::array<std::array<double, repetitions>, phase_count>,
-                       4>
+                       thread_counts.size()>
                 phase_samples{};
-            const std::array<std::size_t, 4> thread_counts{
-                1, parallel_thread_counts[0], parallel_thread_counts[1],
-                parallel_thread_counts[2]};
 
             // Warm every implementation before collecting measurements.
             for (const std::size_t threads : thread_counts) {

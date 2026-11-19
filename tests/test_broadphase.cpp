@@ -37,6 +37,13 @@ void require_both_match(const std::vector<Aabb>& boxes, double cell_size,
         };
         require(collision::validate_broadphase(boxes, parallel_grid),
                 context + ": parallel uniform grid differs from brute force");
+
+        const auto parallel_bvh = [threads](
+                                      const std::vector<Aabb>& input) {
+            return collision::morton_bvh_pairs_parallel(input, threads);
+        };
+        require(collision::validate_broadphase(boxes, parallel_bvh),
+                context + ": parallel Morton BVH differs from brute force");
     }
 }
 
@@ -101,6 +108,14 @@ void test_identical_morton_codes_and_centers() {
         {{-0.25, -0.5}, {0.25, 0.5}},
     };
     require_both_match(same_centers, 0.4, "all centers equal");
+
+    std::vector<Aabb> many_equal_centers;
+    for (std::size_t i = 1; i <= 64; ++i) {
+        const double extent = static_cast<double>(i) / 16.0;
+        many_equal_centers.push_back({{-extent, -extent}, {extent, extent}});
+    }
+    require_both_match(many_equal_centers, 0.5,
+                       "many identical Morton codes");
 }
 
 void test_invalid_inputs() {
@@ -119,6 +134,15 @@ void test_invalid_inputs() {
         rejected_thread_count = true;
     }
     require(rejected_thread_count, "zero thread count must be rejected");
+
+    bool rejected_bvh_thread_count = false;
+    try {
+        (void)collision::morton_bvh_pairs_parallel({}, 0);
+    } catch (const std::invalid_argument&) {
+        rejected_bvh_thread_count = true;
+    }
+    require(rejected_bvh_thread_count,
+            "zero Morton BVH thread count must be rejected");
 
     const std::vector<Aabb> invalid{{{2.0, 0.0}, {1.0, 1.0}}};
     bool rejected_box = false;
@@ -149,6 +173,28 @@ void test_random_scenes_against_oracle() {
     }
 }
 
+void test_parallel_morton_bvh_larger_scenes() {
+    std::mt19937_64 random(91357);
+    std::uniform_real_distribution<double> position(-50.0, 50.0);
+    std::uniform_real_distribution<double> extent(0.0, 5.0);
+    for (const std::size_t count : {257u, 1024u}) {
+        std::vector<Aabb> boxes;
+        boxes.reserve(count);
+        for (std::size_t i = 0; i < count; ++i) {
+            const double x = position(random);
+            const double y = position(random);
+            boxes.push_back({{x, y}, {x + extent(random), y + extent(random)}});
+        }
+
+        const Pairs expected = collision::brute_force_pairs(boxes);
+        for (const std::size_t threads : {2u, 4u, 8u}) {
+            require(collision::morton_bvh_pairs_parallel(boxes, threads) ==
+                        expected,
+                    "parallel Morton BVH differs on a larger random scene");
+        }
+    }
+}
+
 } // namespace
 
 int main() {
@@ -160,6 +206,7 @@ int main() {
         test_identical_morton_codes_and_centers();
         test_invalid_inputs();
         test_random_scenes_against_oracle();
+        test_parallel_morton_bvh_larger_scenes();
     } catch (const std::exception& error) {
         std::cerr << "TEST FAILURE: " << error.what() << '\n';
         return EXIT_FAILURE;

@@ -17,9 +17,16 @@ when the two boxes overlap. Edge and point contact count as overlap.
 - **Morton BVH** (`src/morton_bvh.cpp`): computes a 32-bit Morton code (16 bits
   per axis) for each box center, sorts by `(code, input index)`, and builds a
   binary hierarchy by recursively splitting at common Morton prefixes. Equal
-  codes are split at the midpoint. This keeps the code approachable; it is a
-  sequential Morton-prefix baseline rather than a parallel Karras LBVH builder.
-  Each box queries the hierarchy, and only higher-index matches are emitted.
+  codes are split at the midpoint. This is the sequential Morton-prefix
+  baseline. Each box queries the hierarchy, and only higher-index matches are
+  emitted.
+- **Parallel Morton LBVH** (`morton_bvh_pairs_parallel`): generates Morton
+  codes in parallel, sorts them, constructs the binary radix-tree topology in
+  parallel, propagates bounds bottom-up, and queries the tree in parallel.
+  Duplicate Morton codes are disambiguated by sorted position. Sorting and
+  final pair ordering/deduplication remain sequential. Optional timings report
+  validation, center bounds, code generation, sorting, topology, bounds,
+  pair generation, finalization, and cleanup separately.
 - **Brute force** (`src/brute_force.cpp`): the reference checks all
   `n(n-1)/2` pairs. `validate_broadphase` runs a broadphase implementation and
   compares its result with this oracle; the tests use it for both the grid and
@@ -43,4 +50,6 @@ The parallel grid is checked against brute force. The benchmark compares
 sequential and parallel grid timings on seeded uniform scenes, including
 per-phase medians for validation, insertion, map merging, pair generation, and
 cleanup. Pass a `UniformGridTimings` pointer to either grid function to collect
-the optional phase breakdown for a single call.
+the optional phase breakdown for a single call. The tests also compare the
+parallel Morton LBVH against brute force, including repeated Morton codes and
+larger seeded scenes.
