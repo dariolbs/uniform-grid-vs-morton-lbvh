@@ -10,7 +10,7 @@ THREAD_FLAGS := -pthread
 LIB_SOURCES := src/uniform_grid.cpp src/morton_bvh.cpp src/brute_force.cpp
 HEADERS := $(wildcard include/collision/*.hpp)
 
-.PHONY: all test benchmark clean
+.PHONY: all test benchmark benchmark-grid clean
 
 all: $(BUILD_DIR)/broadphase_demo
 
@@ -29,7 +29,14 @@ $(BUILD_DIR)/grid_benchmark: $(LIB_SOURCES) src/benchmark_uniform_grid.cpp $(HEA
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(STANDARD) $(WARNINGS) $(THREAD_FLAGS) $(INCLUDES) \
 		$(LIB_SOURCES) src/benchmark_uniform_grid.cpp -o $@
 
-benchmark: $(BUILD_DIR)/grid_benchmark
+$(BUILD_DIR)/broadphase_benchmark: $(LIB_SOURCES) src/benchmark_broadphase.cpp $(HEADERS) | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(STANDARD) $(WARNINGS) $(THREAD_FLAGS) $(INCLUDES) \
+		$(LIB_SOURCES) src/benchmark_broadphase.cpp -o $@
+
+benchmark: $(BUILD_DIR)/broadphase_benchmark
+	./$(BUILD_DIR)/broadphase_benchmark
+
+benchmark-grid: $(BUILD_DIR)/grid_benchmark
 	./$(BUILD_DIR)/grid_benchmark
 
 test: $(BUILD_DIR)/broadphase_tests

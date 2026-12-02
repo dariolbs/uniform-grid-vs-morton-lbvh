@@ -46,13 +46,35 @@ C++17 compiler and GNU Make.
 
 The tests cover empty/single-object scenes, overlap and contact, negative
 coordinates, duplicate Morton codes, invalid inputs, and seeded random scenes.
-The parallel grid is checked against brute force. The benchmark compares
-sequential and parallel grid timings on seeded uniform scenes, including
-per-phase medians for validation, insertion, map merging, pair generation, and
-cleanup. Pass a `UniformGridTimings` pointer to either grid function to collect
-the optional phase breakdown for a single call. Benchmark thread counts are
-selected from `std::thread::hardware_concurrency()`: the sequential baseline
-plus up to the three largest powers of two supported by the reported
-concurrency. The tests cover this selection rule and compare the parallel
-Morton LBVH against brute force, including repeated Morton codes and larger
-seeded scenes.
+The parallel grid and Morton LBVH are checked against brute force.
+
+`make benchmark` builds and runs a comparative benchmark for the sequential and
+parallel uniform grid, the sequential Morton BVH, and the parallel Morton LBVH.
+It uses the same seeded scenes for all implementations: uniform positions,
+clustered positions, and uniform positions with variable object sizes. By
+default it tests 10k, 40k, and 80k AABBs with 11 repetitions and the sequential
+baseline plus up to the three largest supported power-of-two thread counts.
+The cell size is 1.0. Uniform scenes use positions in `[-500, 500]` and
+extents in `[0.1, 0.9]`; clustered scenes use four Gaussian clusters centered
+at `(±150, ±150)` with standard deviation 35 and the same extents; variable-size
+scenes use uniform positions and extents in `[0.1, 3.0]`. Seeds are derived
+deterministically from the scene kind and object count.
+The benchmark verifies every result against the sequential grid oracle, warms
+each configuration, rotates execution order between repetitions, and writes
+one raw CSV row per repetition. End-to-end samples are collected separately
+from instrumented phase timings. Phase columns that are not available for a
+given implementation are zero. Save results without replacing the existing
+grid-only data with:
+
+```sh
+make -s benchmark > benchmark-results/broadphase_benchmark.csv
+```
+
+For a short smoke run, the executable accepts `--repetitions`, `--sizes`, and
+`--scenes`; for example:
+
+```sh
+./build/broadphase_benchmark --repetitions 1 --sizes 500 --scenes uniform
+```
+
+The previous grid-only benchmark remains available as `make benchmark-grid`.
