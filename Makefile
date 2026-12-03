@@ -1,16 +1,18 @@
 CXX ?= c++
 CXXFLAGS ?= -O2 -g
 CPPFLAGS ?=
+PYTHON ?= python3
+RSVG ?= rsvg-convert
 
 BUILD_DIR := build
-INCLUDES := -Iinclude
+INCLUDES := -Isrc
 STANDARD := -std=c++17
 WARNINGS := -Wall -Wextra -Wpedantic
 THREAD_FLAGS := -pthread
 LIB_SOURCES := src/uniform_grid.cpp src/morton_bvh.cpp src/brute_force.cpp
-HEADERS := $(wildcard include/collision/*.hpp)
+HEADERS := $(wildcard src/collision/*.hpp)
 
-.PHONY: all test benchmark benchmark-grid clean
+.PHONY: all test benchmark benchmark-grid smoke analysis paper clean
 
 all: $(BUILD_DIR)/broadphase_demo
 
@@ -38,6 +40,20 @@ benchmark: $(BUILD_DIR)/broadphase_benchmark
 
 benchmark-grid: $(BUILD_DIR)/grid_benchmark
 	./$(BUILD_DIR)/grid_benchmark
+
+smoke: $(BUILD_DIR)/broadphase_benchmark
+	./$(BUILD_DIR)/broadphase_benchmark --repetitions 1 --sizes 500 --scenes uniform
+
+analysis:
+	$(PYTHON) data/analyze.py
+	$(RSVG) -f pdf -o data/scalability.pdf data/scalability.svg
+	$(RSVG) -f pdf -o data/boxplots_80000.pdf data/boxplots_80000.svg
+
+paper: analysis
+	mkdir -p $(BUILD_DIR)/latex
+	mkdir -p result
+	cd paper && latexmk -pdf -interaction=nonstopmode -outdir=../$(BUILD_DIR)/latex paper.tex
+	cp $(BUILD_DIR)/latex/paper.pdf result/paper.pdf
 
 test: $(BUILD_DIR)/broadphase_tests
 	./$(BUILD_DIR)/broadphase_tests

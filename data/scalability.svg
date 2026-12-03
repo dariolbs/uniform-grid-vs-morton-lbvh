@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="500" viewBox="0 0 1400 500">
+<style>text{font-family:Arial,sans-serif;fill:#222} .muted{fill:#666;font-size:20px} .grid{stroke:#ddd;stroke-width:1} .axis{stroke:#333;stroke-width:1.2}</style>
+<text x="700.0" y="30" text-anchor="middle" font-size="24" font-weight="bold">Tempo total vs. workers — 80 000 AABBs</text>
+<text x="280.0" y="88" text-anchor="middle" font-size="20" font-weight="bold">uniform</text>
+<line class="grid" x1="85" y1="400.0" x2="475" y2="400.0"/>
+<text class="muted" x="77" y="404.0" text-anchor="end">9.2</text>
+<line class="grid" x1="85" y1="325.0" x2="475" y2="325.0"/>
+<text class="muted" x="77" y="329.0" text-anchor="end">15</text>
+<line class="grid" x1="85" y1="250.0" x2="475" y2="250.0"/>
+<text class="muted" x="77" y="254.0" text-anchor="end">26</text>
+<line class="grid" x1="85" y1="175.0" x2="475" y2="175.0"/>
+<text class="muted" x="77" y="179.0" text-anchor="end">44</text>
+<line class="grid" x1="85" y1="100.0" x2="475" y2="100.0"/>
+<text class="muted" x="77" y="104.0" text-anchor="end">73</text>
+<line class="axis" x1="85" y1="100" x2="85" y2="400"/>
+<line class="axis" x1="85" y1="400" x2="475" y2="400"/>
+<line class="grid" x1="85.0" y1="100" x2="85.0" y2="400"/>
+<text class="muted" x="85.0" y="419" text-anchor="middle">1</text>
+<line class="grid" x1="215.0" y1="100" x2="215.0" y2="400"/>
+<text class="muted" x="215.0" y="419" text-anchor="middle">4</text>
+<line class="grid" x1="345.0" y1="100" x2="345.0" y2="400"/>
+<text class="muted" x="345.0" y="419" text-anchor="middle">8</text>
+<line class="grid" x1="475.0" y1="100" x2="475.0" y2="400"/>
+<text class="muted" x="475.0" y="419" text-anchor="middle">16</text>
+<polyline fill="none" stroke="#3569a8" stroke-width="2.5" points="85.0,233.6 215.0,137.5 345.0,136.9 475.0,128.1"/>
+<circle cx="85.0" cy="233.6" r="4" fill="#3569a8"/>
+<circle cx="215.0" cy="137.5" r="4" fill="#3569a8"/>
+<circle cx="345.0" cy="136.9" r="4" fill="#3569a8"/>
+<circle cx="475.0" cy="128.1" r="4" fill="#3569a8"/>
+<polyline fill="none" stroke="#b14f36" stroke-width="2.5" points="85.0,218.3 215.0,344.2 345.0,391.6 475.0,389.0"/>
+<circle cx="85.0" cy="218.3" r="4" fill="#b14f36"/>
+<circle cx="215.0" cy="344.2" r="4" fill="#b14f36"/>
+<circle cx="345.0" cy="391.6" r="4" fill="#b14f36"/>
+<circle cx="475.0" cy="389.0" r="4" fill="#b14f36"/>
+<text x="725.0" y="88" text-anchor="middle" font-size="20" font-weight="bold">clustered</text>
+<line class="grid" x1="530" y1="400.0" x2="920" y2="400.0"/>
+<text class="muted" x="522" y="404.0" text-anchor="end">11</text>
+<line class="grid" x1="530" y1="325.0" x2="920" y2="325.0"/>
+<text class="muted" x="522" y="329.0" text-anchor="end">15</text>
+<line class="grid" x1="530" y1="250.0" x2="920" y2="250.0"/>
+<text class="muted" x="522" y="254.0" text-anchor="end">22</text>
+<line class="grid" x1="530" y1="175.0" x2="920" y2="175.0"/>
+<text class="muted" x="522" y="179.0" text-anchor="end">31</text>
+<line class="grid" x1="530" y1="100.0" x2="920" y2="100.0"/>
+<text class="muted" x="522" y="104.0" text-anchor="end">45</text>
+<line class="axis" x1="530" y1="100" x2="530" y2="400"/>
+<line class="axis" x1="530" y1="400" x2="920" y2="400"/>
+<line class="grid" x1="530.0" y1="100" x2="530.0" y2="400"/>
+<text class="muted" x="530.0" y="419" text-anchor="middle">1</text>
+<line class="grid" x1="660.0" y1="100" x2="660.0" y2="400"/>
+<text class="muted" x="660.0" y="419" text-anchor="middle">4</text>
+<line class="grid" x1="790.0" y1="100" x2="790.0" y2="400"/>
+<text class="muted" x="790.0" y="419" text-anchor="middle">8</text>
+<line class="grid" x1="920.0" y1="100" x2="920.0" y2="400"/>
+<text class="muted" x="920.0" y="419" text-anchor="middle">16</text>
+<polyline fill="none" stroke="#3569a8" stroke-width="2.5" points="530.0,179.5 660.0,124.6 790.0,122.2 920.0,114.6"/>
+<circle cx="530.0" cy="179.5" r="4" fill="#3569a8"/>
+<circle cx="660.0" cy="124.6" r="4" fill="#3569a8"/>
+<circle cx="790.0" cy="122.2" r="4" fill="#3569a8"/>
+<circle cx="920.0" cy="114.6" r="4" fill="#3569a8"/>
+<polyline fill="none" stroke="#b14f36" stroke-width="2.5" points="530.0,121.6 660.0,302.1 790.0,371.4 920.0,384.7"/>
+<circle cx="530.0" cy="121.6" r="4" fill="#b14f36"/>
+<circle cx="660.0" cy="302.1" r="4" fill="#b14f36"/>
+<circle cx="790.0" cy="371.4" r="4" fill="#b14f36"/>
+<circle cx="920.0" cy="384.7" r="4" fill="#b14f36"/>
+<text x="1170.0" y="88" text-anchor="middle" font-size="20" font-weight="bold">variable_size</text>
+<line class="grid" x1="975" y1="400.0" x2="1365" y2="400.0"/>
+<text class="muted" x="967" y="404.0" text-anchor="end">11</text>
+<line class="grid" x1="975" y1="325.0" x2="1365" y2="325.0"/>
+<text class="muted" x="967" y="329.0" text-anchor="end">26</text>
+<line class="grid" x1="975" y1="250.0" x2="1365" y2="250.0"/>
+<text class="muted" x="967" y="254.0" text-anchor="end">62</text>
+<line class="grid" x1="975" y1="175.0" x2="1365" y2="175.0"/>
+<text class="muted" x="967" y="179.0" text-anchor="end">1.5e+02</text>
+<line class="grid" x1="975" y1="100.0" x2="1365" y2="100.0"/>
+<text class="muted" x="967" y="104.0" text-anchor="end">3.6e+02</text>
+<line class="axis" x1="975" y1="100" x2="975" y2="400"/>
+<line class="axis" x1="975" y1="400" x2="1365" y2="400"/>
+<line class="grid" x1="975.0" y1="100" x2="975.0" y2="400"/>
+<text class="muted" x="975.0" y="419" text-anchor="middle">1</text>
+<line class="grid" x1="1105.0" y1="100" x2="1105.0" y2="400"/>
+<text class="muted" x="1105.0" y="419" text-anchor="middle">4</text>
+<line class="grid" x1="1235.0" y1="100" x2="1235.0" y2="400"/>
+<text class="muted" x="1235.0" y="419" text-anchor="middle">8</text>
+<line class="grid" x1="1365.0" y1="100" x2="1365.0" y2="400"/>
+<text class="muted" x="1365.0" y="419" text-anchor="middle">16</text>
+<polyline fill="none" stroke="#3569a8" stroke-width="2.5" points="975.0,119.1 1105.0,131.6 1235.0,124.6 1365.0,112.1"/>
+<circle cx="975.0" cy="119.1" r="4" fill="#3569a8"/>
+<circle cx="1105.0" cy="131.6" r="4" fill="#3569a8"/>
+<circle cx="1235.0" cy="124.6" r="4" fill="#3569a8"/>
+<circle cx="1365.0" cy="112.1" r="4" fill="#3569a8"/>
+<polyline fill="none" stroke="#b14f36" stroke-width="2.5" points="975.0,292.2 1105.0,367.1 1235.0,392.9 1365.0,392.5"/>
+<circle cx="975.0" cy="292.2" r="4" fill="#b14f36"/>
+<circle cx="1105.0" cy="367.1" r="4" fill="#b14f36"/>
+<circle cx="1235.0" cy="392.9" r="4" fill="#b14f36"/>
+<circle cx="1365.0" cy="392.5" r="4" fill="#b14f36"/>
+<line x1="500" y1="55" x2="525" y2="55" stroke="#3569a8" stroke-width="3"/>
+<text x="532" y="60" font-size="18">Grelha uniforme</text>
+<line x1="760" y1="55" x2="785" y2="55" stroke="#b14f36" stroke-width="3"/>
+<text x="792" y="60" font-size="18">LBVH paralela</text>
+<text class="muted" x="675" y="475" text-anchor="middle" font-size="16">Pontos: medianas das 11 repetições; eixo vertical logarítmico.</text>
+</svg>

@@ -1,0 +1,243 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\addtolength{\textwidth}{1cm}
+\addtolength{\oddsidemargin}{-0.5cm}
+\addtolength{\textheight}{2cm}
+\addtolength{\topmargin}{-1cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\pagestyle{empty}
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabela}
+\renewcommand{\refname}{Referências}
+\hypersetup{
+  pdftitle={Grelhas uniformes e LBVH na deteção paralela de colisões},
+  pdfauthor={Dário Batista}
+}
+
+\begin{document}
+
+{\Large\bfseries Grelhas uniformes e LBVH na deteção\\paralela de colisões}\\[-1pt]
+\textbf{Dário Batista (60241)} --- PPC, projeto individual\hfill
+{\small 2 de dezembro de 2026}
+\hrule
+
+\section*{Resumo}
+A deteção ampla de colisões reduz os pares enviados para testes geométricos
+mais dispendiosos. Este estudo mede duas estruturas paralelas de memória
+partilhada para AABBs 2D: uma grelha uniforme e uma LBVH baseada em códigos de
+Morton. Em três cenas sintéticas e até 80\,000 objetos, a LBVH paralela obtém
+speedups descritivos de 3,2--3,5$\times$ com 8--16 workers relativamente à
+mesma implementação com um worker. A grelha paralela é geralmente mais lenta
+do que a sequencial; a consolidação dos mapas locais explica parte deste
+custo. Contudo, após correção de Holm, nenhuma das 54 comparações emparelhadas
+é estatisticamente significativa a 5\%. Os resultados são tendências
+condicionadas às cenas medidas, não uma comparação universal entre estruturas.
+
+\textbf{Palavras-chave:} deteção de colisões, grelha uniforme, LBVH, Morton,
+paralelismo
+
+
+\section*{Introdução}
+
+Em simulação física e motores de jogos, a fase ampla de deteção de colisões
+descarta rapidamente pares de objetos que não se podem intersectar. O custo
+dessa fase depende da estrutura espacial, da cena e da implementação paralela.
+Este estudo compara uma grelha uniforme e uma hierarquia linear de volumes
+delimitadores (LBVH) construída a partir de códigos de Morton, numa CPU
+multicore.
+
+As perguntas são: (Q1) como variam o tempo total e a escalabilidade com o
+número de workers? (Q2) como se altera o desempenho relativo entre cenas
+uniformes, agrupadas e com dimensões variáveis? O objetivo é caracterizar estas
+implementações e explicar os custos observados, incluindo resultados que não
+confirmem as hipóteses iniciais.
+
+\section*{Contexto}
+
+A fase ampla produz pares candidatos de objetos; a fase estreita aplica testes
+geométricos mais caros apenas a esses pares. Uma grelha uniforme agrupa objetos
+por células, mas objetos grandes ou células muito ocupadas aumentam inserções
+e candidatos repetidos. Uma BVH organiza caixas em hierarquia e poda regiões
+que não se intersectam com a consulta. Códigos de Morton fornecem uma ordem
+espacial linear para construir uma LBVH; neste estudo a construção e as
+consultas são paralelizadas em memória partilhada.
+
+\section*{Trabalho relacionado}
+
+Morton introduziu uma ordenação espacial que continua a ser usada para
+linearizar dados multidimensionais \cite{morton1966}. Teschner et al. estudam
+hashing espacial para colisão de objetos deformáveis e mostram a importância
+da dimensão das células \cite{teschner2003}. Sistemas de colisão como I-COLLIDE
+usam hierarquias de volumes delimitadores para reduzir comparações
+\cite{cohen1995icollide}; Ericson apresenta uma síntese prática dessas
+estruturas e dos seus compromissos \cite{ericson2004}.
+
+Lauterbach et al. exploram a construção paralela de BVHs em GPUs
+\cite{lauterbach2009}, enquanto Karras descreve a construção paralela de
+árvores radix, incluindo BVHs, a partir de ordenações espaciais
+\cite{karras2012}. Este trabalho não propõe um novo algoritmo: acrescenta uma
+medição em CPU, com as mesmas cenas para as duas abordagens, e separa os custos
+das fases paralelas e sequenciais.
+
+\section*{Metodologia}
+
+\textbf{Implementações.} A grelha insere cada AABB em todas as células que
+toca, testa os objetos que partilham células e ordena/remove duplicados. Na
+versão paralela, cada worker cria um mapa local; a consolidação dos mapas e a
+ordenação final são sequenciais. A LBVH ordena os centros por código de Morton,
+constrói a topologia radix, propaga os limites dos nós e consulta a árvore em
+paralelo. A ordenação global e a ordenação final de pares continuam
+sequenciais. O baseline ``BVH sequencial'' é uma construção recursiva distinta
+da LBVH com um worker.
+
+\textbf{Cenas e medições.} Foram usadas 10\,000, 40\,000 e 80\,000 AABBs 2D,
+com 1, 4, 8 ou 16 workers. As cenas são: posições uniformes em
+$[-500,500]^2$ e extensões por eixo em $[0.1,0.9]$; quatro clusters Gaussianos
+com desvio padrão 35 e as mesmas extensões; e posições uniformes com
+extensões em $[0.1,3.0]$. A célula da grelha tem lado 1.0. Cada combinação de
+tipo e tamanho gera uma cena determinística, partilhada pelas implementações.
+Foram recolhidas 11 repetições temporais por configuração, após uma chamada de
+aquecimento instrumentada e outra não instrumentada. A ordem das configurações
+é rodada entre repetições. Usa-se \texttt{steady\_clock}; o benchmark valida
+cada saída contra a grelha sequencial e os testes funcionais comparam as
+implementações com força bruta.
+
+\textbf{Ambiente.} A máquina observada tem um AMD Ryzen 7 5700X (8 núcleos
+físicos, 16 threads lógicas), Linux x86\_64, kernel 6.18.66-1-lts e GCC
+16.2.1.
+
+\noindent As flags são \texttt{-O2}, \texttt{-g}, \texttt{-std=c++17} e
+\texttt{-pthread}. O governor observado foi \texttt{powersave}, com EPP
+\texttt{balance\_performance};
+não houve afinidade ou isolamento de CPU. O CSV regista 16 threads lógicas,
+mas não guarda o modelo da CPU nem a versão do sistema, pelo que estes
+metadados devem ser entendidos como documentação do ambiente observado.
+
+\textbf{Análise.} A métrica principal é \texttt{total\_ms}, sem instrumentação
+por fase. Compararam-se tempos emparelhados pela mesma cena e índice de
+repetição: cada implementação com 4, 8 e 16 workers contra a sua versão com
+um worker (54 comparações). Aplicou-se Wilcoxon signed-rank bilateral por
+inversão de sinais aos log-rácios, com correção de Holm. Reportam-se
+correlação rank-biserial e intervalos percentis de 95\% por bootstrap
+emparelhado, com 20\,000 reamostragens. Os testes pressupõem diferenças
+independentes e simétricas; a repetição temporal numa só cena limita a
+interpretação dos valores-$p$. Os speedups reportados são medianas das razões
+emparelhadas por repetição; a tabela apresenta medianas dos tempos.
+
+\section*{Resultados e discussão}
+
+\textbf{Escalabilidade.} A Figura~\ref{fig:scale} apresenta as medianas do
+tempo total para 80\,000 objetos. Na LBVH, oito workers reduzem o tempo para
+9.759, 12.359 e 11.758 ms, respetivamente, nas cenas uniforme, agrupada e de
+dimensões variáveis. A grelha paralela, pelo contrário, demora mais do que a
+sequencial nas duas primeiras cenas. Na cena de dimensões variáveis, 4 workers
+baixam a mediana de 284.878 para 246.305 ms; 8 workers dão uma melhoria menor
+e 16 workers tornam a execução mais lenta.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../data/scalability.pdf}
+  \caption{Mediana do tempo total por número de workers, para 80\,000 AABBs.
+  O eixo vertical é logarítmico; cada ponto resume 11 repetições da mesma
+  cena.}
+  \label{fig:scale}
+\end{figure}
+
+\textbf{Comparação das medianas.} A Tabela~\ref{tab:times} mostra que a
+LBVH com oito workers é substancialmente mais rápida do que a mesma
+implementação com um worker. A comparação com a grelha sequencial é favorável
+à LBVH nas três cenas, embora a dimensão da vantagem dependa fortemente da
+cena. A BVH recursiva sequencial é incluída como baseline adicional; não é o
+mesmo algoritmo que a LBVH com um worker.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Mediana do tempo total para 80\,000 objetos (ms).}
+\label{tab:times}
+\begin{tabular}{lrrrrr}
+\hline
+Cena & Grelha 1 & Grelha 8 & BVH rec. 1 & LBVH 1 & LBVH 8\\
+\hline
+Uniforme & 29.092 & 56.732 & 30.155 & 32.333 & 9.759\\
+Agrupada & 30.636 & 40.178 & 37.930 & 40.293 & 12.359\\
+Dimensões variáveis & 284.878 & 267.159 & 33.055 & 37.982 & 11.758\\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Inferência e tamanho do efeito.} Para LBVH com oito workers, as
+medianas dos speedups emparelhados contra um worker são 3.35$\times$ na cena
+uniforme (IC bootstrap 95\%: [3.14, 3.55]), 3.32$\times$ na agrupada
+([3.13, 3.38]) e 3.24$\times$ na cena de dimensões variáveis
+([3.07, 3.42]). A correlação rank-biserial é 1.0 nos três casos: todas as
+11 repetições emparelhadas favorecem oito workers. O valor-$p$ exato é
+0.00098 em cada comparação, mas o valor-$p$ ajustado por Holm é 0.0527; logo,
+nenhuma comparação rejeita a hipótese nula ao nível de 5\%. Para a grelha com
+oito workers, os speedups emparelhados são 0.50$\times$ (uniforme),
+0.77$\times$ (agrupada) e 1.03$\times$ (dimensões variáveis). Na última
+condição, o intervalo bootstrap inclui 1 e $p_{\mathrm{Holm}}=0.638$.
+Assim, os efeitos observados são fortes descritivamente, mas a evidência
+inferencial não atinge o limiar adotado após correção das comparações múltiplas.
+
+\textbf{O que explica os tempos?} Na LBVH uniforme com 80\,000 objetos, a
+geração de pares cai de 20.685 ms com um worker para 3.313 ms com oito,
+enquanto a ordenação fica aproximadamente constante (3.523 e 3.578 ms).
+A topologia diminui de 6.603 para 1.813 ms. Portanto, a ordenação sequencial
+torna-se uma parcela importante depois de acelerar a consulta; a geração de
+códigos é curta e não é a fase que melhor escala. Na grelha uniforme com oito
+workers, inserção e geração de pares demoram cerca de 4.2 e 1.2 ms, mas o
+merge sequencial demora 27.6 ms e a libertação dos mapas locais 10.3 ms.
+Este custo explica por que o paralelismo da grelha não se traduz, em geral,
+num menor tempo total.
+
+Os resultados apoiam apenas parcialmente as hipóteses iniciais. Na cena
+uniforme, a grelha sequencial é ligeiramente mais rápida que a LBVH com um
+worker, mas a LBVH paralela é mais rápida do que ambas. A cena agrupada não
+favorece consistentemente a grelha nem confirma uma vantagem especial da BVH
+sequencial. A vantagem da LBVH nas dimensões variáveis é grande, mas não
+permite atribuí-la apenas à variância: esta cena usa objetos com dimensão
+média superior e produz mais sobreposições. A hipótese de que a geração de
+códigos Morton escala melhor do que a construção da árvore não é confirmada.
+
+\section*{Ameaças à validade}
+
+Há uma só máquina, sem afinidade ou isolamento, e frequência dinâmica. Cada
+tipo/tamanho corresponde a uma cena fixa; as 11 repetições medem ruído
+temporal e não variabilidade entre cenas. O número de objetos aumenta com a
+densidade e com o número de pares, e a distribuição variable-size altera ao
+mesmo tempo dimensão média e dispersão. O tamanho da célula é fixo, sem
+afinação por cena. O CSV não contém contadores de candidatos, pelo que a
+explicação dos custos é baseada nos tempos por fase, não numa contagem direta
+de trabalho geométrico. Finalmente, a comparação reflete estas implementações,
+incluindo as respetivas estruturas de dados e gestão de memória, e não todas
+as grelhas ou BVHs possíveis.
+
+\section*{Conclusão}
+
+Nas cenas medidas, a LBVH paralela escala de forma sublinear e reduz
+substancialmente o tempo mediano relativamente à mesma implementação com um
+worker. A grelha paralela é penalizada pelo merge e pela gestão dos mapas
+locais, exceto por uma melhoria modesta numa configuração de dimensões
+variáveis. A ordenação sequencial da LBVH permanece um custo relevante. Como
+nenhuma das 54 comparações passa a correção de Holm e há apenas uma cena por
+condição, estes resultados não demonstram superioridade geral.
+
+\subsection*{Trabalho futuro}
+
+O passo seguinte é repetir o estudo com várias seeds independentes, controlar
+densidade e dimensão média e testar a sensibilidade ao tamanho das células.
+
+\section*{Utilização de ferramentas de IA}
+Foi utilizada assistência de IA na revisão metodológica, no apoio à análise e
+na elaboração de uma primeira versão deste texto. A interpretação dos dados e
+a responsabilidade pelo conteúdo são do autor.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

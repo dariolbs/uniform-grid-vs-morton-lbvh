@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <exception>
 #include <iterator>
@@ -86,9 +87,20 @@ void parallel_for(std::size_t count, std::size_t max_workers,
 
 std::uint32_t quantize(double value, double min_value, double max_value) {
     if (min_value == max_value) return 0;
-    const double normalized = std::clamp((value - min_value) /
-                                             (max_value - min_value),
-                                         0.0, 1.0);
+    // Subtracting opposite-sign, extreme finite endpoints can overflow.
+    // Halving all operands first preserves the ratio while keeping the
+    // intermediate values finite.
+    const bool spans_zero = min_value < 0.0 && max_value > 0.0;
+    const double numerator =
+        spans_zero ? value * 0.5 - min_value * 0.5 : value - min_value;
+    const double denominator =
+        spans_zero ? max_value * 0.5 - min_value * 0.5
+                   : max_value - min_value;
+    const double ratio = numerator / denominator;
+    if (!std::isfinite(ratio)) {
+        throw std::overflow_error("Morton coordinate cannot be quantized");
+    }
+    const double normalized = std::clamp(ratio, 0.0, 1.0);
     return static_cast<std::uint32_t>(normalized * morton_axis_max);
 }
 

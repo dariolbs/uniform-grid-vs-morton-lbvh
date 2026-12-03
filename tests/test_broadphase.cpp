@@ -5,6 +5,7 @@
 
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <random>
 #include <stdexcept>
 #include <string>
@@ -134,6 +135,28 @@ void test_identical_morton_codes_and_centers() {
                        "many identical Morton codes");
 }
 
+void test_extreme_finite_morton_coordinates() {
+    const double largest = std::numeric_limits<double>::max();
+    const std::vector<Aabb> boxes{
+        {{-largest, -largest}, {-largest, -largest}},
+        {{0.0, 0.0}, {0.0, 0.0}},
+        {{largest, largest}, {largest, largest}},
+        {{-largest, 0.0}, {largest, 0.0}},
+    };
+
+    require(boxes.front().center().x == -largest &&
+                boxes[2].center().x == largest &&
+                boxes.back().center().x == 0.0,
+            "AABB centers must remain finite at extreme coordinates");
+    const Pairs expected{{1, 3}};
+    require(collision::brute_force_pairs(boxes) == expected,
+            "extreme finite AABBs should preserve their overlap semantics");
+    require(collision::morton_bvh_pairs(boxes) == expected,
+            "sequential Morton BVH should handle extreme finite coordinates");
+    require(collision::morton_bvh_pairs_parallel(boxes, 4) == expected,
+            "parallel Morton BVH should handle extreme finite coordinates");
+}
+
 void test_invalid_inputs() {
     bool rejected_cell_size = false;
     try {
@@ -221,6 +244,7 @@ int main() {
         test_benchmark_thread_count_selection();
         test_negative_coordinates_and_duplicate_candidates();
         test_identical_morton_codes_and_centers();
+        test_extreme_finite_morton_coordinates();
         test_invalid_inputs();
         test_random_scenes_against_oracle();
         test_parallel_morton_bvh_larger_scenes();

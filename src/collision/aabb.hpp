@@ -23,7 +23,10 @@ struct Aabb {
     }
 
     Vec2 center() const {
-        return {(min.x + max.x) * 0.5, (min.y + max.y) * 0.5};
+        // Halve before adding so valid, finite endpoints near DBL_MAX do not
+        // overflow while computing their midpoint.
+        return {min.x * 0.5 + max.x * 0.5,
+                min.y * 0.5 + max.y * 0.5};
     }
 
     bool overlaps(const Aabb& other) const {

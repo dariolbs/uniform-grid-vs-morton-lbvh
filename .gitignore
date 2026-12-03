@@ -10,9 +10,9 @@
 *.dll
 *.exe
 
-# Generated LaTeX output (also used by build.sh)
-/result/
-/latex-build/
+# Ignore generated PDFs except the final paper required for submission.
+/result/*
+!/result/paper.pdf
 *.aux
 *.bbl
 *.blg
@@ -36,3 +36,5 @@
 *.swp
 *.swo
 .DS_Store
+__pycache__/
+*.py[cod]
