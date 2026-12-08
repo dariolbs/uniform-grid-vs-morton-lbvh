@@ -3,6 +3,7 @@ CXXFLAGS ?= -O2 -g
 CPPFLAGS ?=
 PYTHON ?= python3
 RSVG ?= rsvg-convert
+TEX_ENV ?= nix develop --command
 
 BUILD_DIR := build
 INCLUDES := -Isrc
@@ -51,7 +52,7 @@ analysis:
 
 paper: analysis
 	mkdir -p $(BUILD_DIR)/latex result
-	cd paper && latexmk -pdf -interaction=nonstopmode -outdir=../$(BUILD_DIR)/latex paper.tex
+	$(TEX_ENV) bash -c 'cd paper && latexmk -pdf -interaction=nonstopmode -outdir=../$(BUILD_DIR)/latex paper.tex'
 	cp $(BUILD_DIR)/latex/paper.pdf result/paper.pdf
 
 test: $(BUILD_DIR)/broadphase_tests

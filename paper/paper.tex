@@ -127,7 +127,8 @@ ambiente observado.
 \textbf{Análise.} A métrica principal é \texttt{total\_ms}, sem instrumentação
 por fase. Para comparar, emparelharam-se as 11 execuções da versão com um
 worker com as 11 execuções da mesma versão com 4, 8 ou 16 workers, usando a
-mesma cena e o mesmo índice de repetição (54 comparações). Em vez de médias,
+mesma cena e o mesmo índice de repetição (54 comparações).
+Em vez de médias,
 usaram-se medianas e razões entre tempos, porque os tempos têm valores
 atípicos. Para saber se a diferença é consistente, usou-se o teste de Wilcoxon
 para amostras emparelhadas. Este teste foi escolhido porque há poucas
@@ -147,7 +148,7 @@ repetição; a tabela apresenta medianas dos tempos.
 
 \section{Resultados e discussão}
 
-\textbf{Escalabilidade.} A Figura~\ref{fig:scale} apresenta as medianas do
+\textbf{Escalabilidade.} A Figura~\ref{fig:results} apresenta as medianas do
 tempo total para 80\,000 objetos. Na LBVH, oito workers reduzem o tempo para
 9.759, 12.359 e 11.758 ms, respetivamente, nas cenas uniforme, agrupada e de
 dimensões variáveis. A grelha paralela, pelo contrário, demora mais do que a
@@ -158,13 +159,15 @@ e 16 workers tornam a execução mais lenta.
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{../data/scalability.pdf}
-  \Description{Gráfico de linhas com a mediana do tempo total em função do
-  número de workers, para as cenas uniforme, agrupada e de dimensões
-  variáveis.}
-  \caption{Mediana do tempo total por número de workers, para 80\,000 AABBs.
-  O eixo vertical é logarítmico; cada ponto resume 11 repetições da mesma
-  cena.}
-  \label{fig:scale}
+  \par\medskip
+  \includegraphics[width=\textwidth]{../data/boxplots_80000.pdf}
+  \Description{Gráficos para 80\,000 AABBs. Em cima, medianas do tempo total
+  em função do número de workers; em baixo, distribuição das 11 repetições
+  por configuração, para as cenas uniforme, agrupada e de dimensões variáveis.}
+  \caption{Resultados para 80\,000 AABBs. Em cima, medianas do tempo total
+  por número de workers (eixo logarítmico); em baixo, distribuição das
+  11 repetições (caixas: Q1--Q3; linha: mediana; whiskers: 1,5~IQR).}
+  \label{fig:results}
 \end{figure*}
 
 \textbf{Comparação das medianas.} A Tabela~\ref{tab:times} mostra que a LBVH
@@ -174,11 +177,12 @@ três cenas, embora a dimensão da vantagem dependa fortemente da cena. A BVH
 recursiva sequencial é incluída como baseline adicional; não é o mesmo
 algoritmo que a LBVH com um worker.
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
-\small
+\scriptsize
 \caption{Mediana do tempo total para 80\,000 objetos (ms).}
 \label{tab:times}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lrrrrr}
 \hline
 Cena & Grelha 1 & Grelha 8 & BVH rec. 1 & LBVH 1 & LBVH 8\\
@@ -188,7 +192,8 @@ Agrupada & 30.636 & 40.178 & 37.930 & 40.293 & 12.359\\
 Dimensões variáveis & 284.878 & 267.159 & 33.055 & 37.982 & 11.758\\
 \hline
 \end{tabular}
-\end{table*}
+}
+\end{table}
 
 \textbf{Teste estatístico e tamanho do efeito.} Para a LBVH com oito workers,
 a mediana das razões de tempo contra um worker foi 3.35$\times$ na cena
@@ -206,18 +211,7 @@ e o valor-\(p\) corrigido é 0.638. Assim, os efeitos observados são fortes na
 descrição dos dados, mas a evidência estatística não atinge o limiar adotado
 depois de corrigir as comparações múltiplas.
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{../data/boxplots_80000.pdf}
-  \Description{Diagramas de caixa do tempo total nas 11 repetições de cada
-  configuração, para as três cenas com 80\,000 objetos.}
-  \caption{Distribuição do tempo total nas 11 repetições, para 80\,000
-  AABBs. As caixas complementam as medianas da Figura~\ref{fig:scale} e da
-  Tabela~\ref{tab:times} com a dispersão temporal de cada configuração.}
-  \label{fig:box}
-\end{figure*}
-
-A Figura~\ref{fig:box} complementa as medianas com a distribuição das
+A Figura~\ref{fig:results} complementa as medianas com a distribuição das
 11 repetições por configuração, permitindo avaliar a dispersão temporal
 dentro de cada condição.
 
@@ -243,8 +237,8 @@ códigos Morton escala melhor do que a construção da árvore não é confirmad
 
 \section{Ameaças à validade}
 
-Há uma só máquina, sem afinidade ou isolamento, e frequência dinâmica. Cada
-tipo/tamanho corresponde a uma cena fixa; as 11 repetições medem ruído
+Foi usada uma máquina, sem afinidade ou isolamento, e com frequência dinâmica.
+Cada tipo/tamanho corresponde a uma cena fixa; as 11 repetições medem ruído
 temporal e não variabilidade entre cenas. Como só há uma cena por condição, o
 teste estatístico descreve essas cenas e não permite generalizar para outras
 cenas da mesma distribuição. O número de objetos aumenta com a
@@ -269,8 +263,13 @@ isso, estes resultados não demonstram superioridade geral.
 
 \subsection{Trabalho futuro}
 
-O passo seguinte é repetir o estudo com várias seeds independentes, controlar
-densidade e dimensão média e testar a sensibilidade ao tamanho das células.
+A campanha atual está concluída para as cenas e configurações medidas. Como
+extensão, seria útil repetir o estudo com várias cenas independentes por
+condição. Também ajudaria separar o efeito da densidade do efeito da dimensão
+média dos objetos, variando um fator de cada vez, e testar a sensibilidade ao
+tamanho das células da grelha, fixado em 1.0 neste estudo. Finalmente, seria
+interessante repetir as medições em mais máquinas, incluindo sistemas com mais
+núcleos físicos.
 
 \section*{Utilização de ferramentas de IA}
 

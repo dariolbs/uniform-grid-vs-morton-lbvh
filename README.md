@@ -78,8 +78,9 @@ fosse a mesma campanha.
 ## Verificação rápida
 
 Dependências: compilador C++17, GNU Make e threads POSIX para o código;
-Python 3 e `librsvg`/`rsvg-convert` para análise e gráficos; `latexmk`,
-pdfLaTeX, BibTeX e o pacote `acmart` para compilar o artigo.
+Python 3 e `librsvg`/`rsvg-convert` para análise e gráficos; Nix para o
+ambiente LaTeX do artigo. O `flake.nix` fornece `acmart`, `latexmk`, pdfLaTeX
+e BibTeX; `make paper` entra automaticamente nesse ambiente.
 
 ```sh
 make test
@@ -95,7 +96,9 @@ make paper
 - `make analysis` valida o CSV completo e regenera tabelas e gráficos (SVG e
   PDF) diretamente em `data/`.
 - `make paper` regenera a análise e compila `paper/paper.tex` com o template
-  `acmart`/`sigplan`; o PDF entregue fica em `result/paper.pdf`.
+  `acmart`/`sigplan`; o PDF entregue fica em `result/paper.pdf`. Se o
+  `latexmk` já estiver no `PATH`, pode evitar-se o Nix com
+  `make paper TEX_ENV=''`.
 
 O benchmark completo pode ser repetido com:
 
