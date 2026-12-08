@@ -79,7 +79,7 @@ fosse a mesma campanha.
 
 Dependências: compilador C++17, GNU Make e threads POSIX para o código;
 Python 3 e `librsvg`/`rsvg-convert` para análise e gráficos; `latexmk`,
-pdfLaTeX e BibTeX para compilar o artigo.
+pdfLaTeX, BibTeX e o pacote `acmart` para compilar o artigo.
 
 ```sh
 make test
@@ -94,8 +94,8 @@ make paper
   resultados do estudo.
 - `make analysis` valida o CSV completo e regenera tabelas e gráficos (SVG e
   PDF) diretamente em `data/`.
-- `make paper` regenera a análise e compila `paper/paper.tex`; o PDF entregue
-  fica em `result/paper.pdf`.
+- `make paper` regenera a análise e compila `paper/paper.tex` com o template
+  `acmart`/`sigplan`; o PDF entregue fica em `result/paper.pdf`.
 
 O benchmark completo pode ser repetido com:
 

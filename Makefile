@@ -50,8 +50,7 @@ analysis:
 	$(RSVG) -f pdf -o data/boxplots_80000.pdf data/boxplots_80000.svg
 
 paper: analysis
-	mkdir -p $(BUILD_DIR)/latex
-	mkdir -p result
+	mkdir -p $(BUILD_DIR)/latex result
 	cd paper && latexmk -pdf -interaction=nonstopmode -outdir=../$(BUILD_DIR)/latex paper.tex
 	cp $(BUILD_DIR)/latex/paper.pdf result/paper.pdf
 
