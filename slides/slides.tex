@@ -1,0 +1,273 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme[
+  progressbar=frametitle,
+  numbering=fraction,
+  titleformat=regular,
+  sectionpage=none,
+  subsectionpage=none,
+  block=fill
+]{metropolis}
+\metroset{background=light}
+\definecolor{PPCAccent}{HTML}{007F86}
+\definecolor{PPCInk}{HTML}{1F2937}
+\setbeamercolor{normal text}{fg=PPCInk,bg=white}
+\setbeamercolor{structure}{fg=PPCAccent}
+\setbeamercolor{frametitle}{fg=PPCInk,bg=white}
+\setbeamercolor{title separator}{fg=PPCAccent}
+\setbeamercolor{progress bar}{fg=PPCAccent,bg=gray!20}
+\setbeamercolor{alerted text}{fg=PPCAccent}
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{title}{series=\bfseries}
+\setbeamerfont{frametitle}{series=\bfseries}
+
+\usepackage[sfdefault]{FiraSans}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\title[Parallel Collision Detection]{Uniform Grids vs. Morton-Code LBVHs\\for Parallel Collision Detection}
+\author[D\'ario Batista]{D\'ario Batista (60241)}
+\institute[PPC -- FCUL]{Parallel and Concurrent Programming\\MSc in Computer Science\\Faculty of Sciences, University of Lisbon}
+\date{Project Presentation}
+
+\newcommand{\smallnote}[1]{\par\vspace{0.35em}{\scriptsize\color{gray}#1}}
+\newcommand{\ms}{\,\mathrm{ms}}
+
+\begin{document}
+
+% 0:12 -- State the question and set expectations: this is an empirical comparison.
+\begin{frame}[plain,noframenumbering]
+  \vspace*{0.11\textheight}
+  {\usebeamerfont{title}\color{PPCInk}\inserttitle\par}
+  \vspace{1em}
+  {\color{PPCAccent}\rule{0.94\textwidth}{1.1pt}\par}
+  \vspace{1.4em}
+  {\usebeamerfont{author}\insertauthor\par}
+  \vspace{0.5em}
+  {\usebeamerfont{date}\insertdate\par}
+  \vspace{0.7em}
+  {\usebeamerfont{institute}\insertinstitute\par}
+  \vfill
+\end{frame}
+
+% 0:28 -- Explain why the broad phase matters and the main structural trade-off.
+\begin{frame}{Why compare broad-phase structures?}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.53\textwidth}
+      \begin{block}{Collision detection pipeline}
+        \centering
+        Many object pairs
+        \(\longrightarrow\)
+        \textbf{broad phase}
+        \(\longrightarrow\)
+        candidate pairs
+        \(\longrightarrow\)
+        narrow-phase tests
+      \end{block}
+      The broad phase avoids expensive geometry tests for pairs that cannot
+      collide.
+
+    \column{0.43\textwidth}
+      \begin{block}{Two alternatives}
+        \textbf{Uniform grid}\\
+        Fast spatial lookup; large boxes or crowded cells create extra work.
+
+        \medskip
+        \textbf{Morton-code LBVH}\\
+        Hierarchical pruning; sorting and tree construction add overhead.
+      \end{block}
+  \end{columns}
+  \vfill
+  \smallnote{Prior work covers spatial hashing and parallel BVH construction, mostly on GPUs
+  (Teschner et al., 2003; Lauterbach et al., 2009; Karras, 2012). This study measures
+  these implementations on a multicore CPU.}
+\end{frame}
+
+% 0:24 -- Introduce the research questions, not a universal winner hypothesis.
+\begin{frame}{Research questions}
+  \begin{enumerate}
+    \item How do total runtime and scalability change with the number of workers?
+    \item How does relative performance change across uniform, clustered, and
+          variable-size scenes?
+  \end{enumerate}
+
+  \vspace{0.6em}
+  \begin{alertblock}{Study goal}
+    Explain where the time goes and identify which workload characteristics
+    affect these implementations---not declare one structure universally faster.
+  \end{alertblock}
+\end{frame}
+
+% 0:40 -- Describe implementations and the experimental matrix.
+\begin{frame}{Experimental design}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \column{0.52\textwidth}
+      \textbf{Implementations}
+      \begin{itemize}
+        \item Parallel uniform grid: worker-local maps; sequential merge and
+              final deduplication.
+        \item Parallel Morton LBVH: parallel construction/query phases; global
+              sorting remains sequential.
+      \end{itemize}
+      \textbf{Workloads}
+      \begin{itemize}
+        \item 2D AABBs; 10k, 40k, and 80k objects.
+        \item Uniform, four-cluster, and variable-size scenes.
+        \item 1, 4, 8, or 16 workers; grid cell side fixed at 1.0.
+      \end{itemize}
+
+    \column{0.44\textwidth}
+      \textbf{Measurement protocol}
+      \begin{itemize}
+        \item 11 timed repetitions per configuration, reusing one fixed scene
+              for each workload and size.
+        \item Warm-up runs; configuration order rotated between repetitions.
+        \item \texttt{steady\_clock}; benchmark checked against the sequential
+              grid, with functional tests against brute force.
+      \end{itemize}
+      \textbf{Machine}
+      \begin{itemize}
+        \item AMD Ryzen 7 5700X (8 cores / 16 threads)
+        \item GCC 16.2.1, C++17, \texttt{-O2}
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% 0:42 -- Read the median scalability curves; point out the log-scale axis.
+\begin{frame}{Result 1: scalability at 80,000 objects}
+  \centering
+  \includegraphics[width=0.98\textwidth,height=0.69\textheight,keepaspectratio]{../build/slides/scalability-en.pdf}
+
+  \vspace{-0.2em}
+  \small LBVH improves substantially from 1 to 8 workers in all three scenes.
+  The grid usually gets slower as workers are added.
+  \smallnote{Each condition uses one fixed generated scene; these medians do not show
+  variability across scenes.}
+\end{frame}
+
+% 0:34 -- Use distribution plot to communicate workload differences and variability.
+\begin{frame}{Result 2: workload matters}
+  \centering
+  \includegraphics[width=0.98\textwidth,height=0.67\textheight,keepaspectratio]{../build/slides/boxplots-80000-en.pdf}
+
+  \vspace{-0.3em}
+  \small At 80k objects, the variable-size scene makes the grid especially costly;
+  the LBVH remains around 12\,ms with 8 workers.
+  \smallnote{Boxes show Q1--Q3, the centre line is the median, and whiskers are 1.5$\times$IQR;
+  timings reuse the same fixed scene.}
+\end{frame}
+
+% 0:35 -- Present a few exact medians and connect them to the curves.
+\begin{frame}{80k objects: representative median runtimes}
+  \centering
+  \small
+  \begin{tabular}{lrrrr}
+    \toprule
+    Scene & Grid, 1 & Grid, 8 & LBVH, 1 & LBVH, 8 \\
+    \midrule
+    Uniform        & 29.1 & 56.7 & 32.3 & 9.8 \\
+    Clustered      & 30.6 & 40.2 & 40.3 & 12.4 \\
+    Variable-size  & 284.9 & 267.2 & 38.0 & 11.8 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \small All times in milliseconds.
+
+  \begin{alertblock}{Descriptive takeaway}
+    LBVH with 8 workers is about 3.2--3.3$\times$ faster than its 1-worker
+    version by the ratio of medians. The parallel grid is slower in most
+    corresponding comparisons.
+  \end{alertblock}
+  \smallnote{A separate recursive sequential BVH baseline is shown in the boxplots; it is not
+  the same implementation as the 1-worker LBVH.}
+\end{frame}
+
+% 0:42 -- Explain why parallelism did not help the grid and where LBVH is limited.
+\begin{frame}{Where does the time go?}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.49\textwidth}
+      \begin{block}{Uniform grid (8 workers)}
+        \begin{itemize}
+          \item Insert objects: \(\sim 4.2\ms\)
+          \item Generate pairs: \(\sim 1.2\ms\)
+          \item Merge local maps: \(\sim 27.6\ms\)
+          \item Free local maps: \(\sim 10.3\ms\)
+        \end{itemize}
+        Sequential memory-management work dominates.
+      \end{block}
+
+    \column{0.49\textwidth}
+      \begin{block}{Uniform-scene LBVH (1 \(\rightarrow\) 8 workers)}
+        \begin{itemize}
+          \item Pair generation: \(20.7 \rightarrow 3.3\ms\)
+          \item Morton sorting: \(3.5 \rightarrow 3.6\ms\)
+          \item Tree topology: \(6.6 \rightarrow 1.8\ms\)
+        \end{itemize}
+        The sequential sort becomes a visible cost after queries speed up.
+      \end{block}
+  \end{columns}
+  \smallnote{Phase timings come from a separate instrumented run; the primary total-time
+  measurements are uninstrumented. Values are for 80k objects.}
+\end{frame}
+
+% 0:42 -- Carefully report effect and corrected significance.
+\begin{frame}{What can the statistics support?}
+  \begin{itemize}
+    \item Paired, exact Wilcoxon signed-rank tests on 11 repetitions; Holm
+          correction across 54 comparisons.
+    \item For uniform-scene LBVH, 80k objects, 8 workers vs. 1:
+      \begin{itemize}
+        \item paired median speedup: \(3.35\times\) (95\% bootstrap CI:
+              \(3.14\)--\(3.55\))
+        \item rank-biserial effect size: \(1.0\)
+        \item \(p=0.00098\) before correction; \(p_{\text{Holm}}=0.0527\)
+      \end{itemize}
+  \end{itemize}
+
+  \begin{alertblock}{Interpretation}
+    The observed effect is large and consistent, but \textbf{0 of 54 comparisons}
+    is significant at the 5\% threshold after correction.
+  \end{alertblock}
+\end{frame}
+
+% 0:28 -- Explain the principal limitations, particularly repeated scenes.
+\begin{frame}{Threats to validity}
+  \begin{itemize}
+    \item One machine; no CPU affinity or isolation; dynamic frequency and
+          external load may affect timings.
+    \item One fixed scene per workload/size: 11 timing repetitions do not
+          represent 11 independent scenes.
+    \item Variable-size scenes also change mean object size and overlap count;
+          these effects are not isolated.
+    \item Grid cell size is fixed, and results reflect these implementations
+          and their memory-management choices.
+  \end{itemize}
+  \vfill
+  \begin{block}{Scope of inference}
+    Treat the statistical results as conditional on the measured scenes, not as
+    evidence of general superiority across all workloads.
+  \end{block}
+\end{frame}
+
+% 0:33 -- End with concise answers and a defensible conclusion.
+\begin{frame}{Conclusion}
+  \begin{itemize}
+    \item \textbf{LBVH:} strong scaling in the measured workloads, with
+          sequential sorting as a remaining bottleneck.
+    \item \textbf{Uniform grid:} its local-map merge and cleanup can outweigh
+          parallel insertion and pair generation.
+    \item \textbf{No universal winner:} workload and implementation details
+          matter; corrected tests do not establish significance at 5\%.
+  \end{itemize}
+  \vspace{0.5em}
+  \textbf{Next:} sample multiple independent scenes, isolate size from variance,
+  tune grid cells, and repeat on other hardware.
+
+  \vfill
+  \centering
+  \large Thank you.\\Questions?
+\end{frame}
+
+\end{document}

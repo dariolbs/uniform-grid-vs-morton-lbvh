@@ -14,6 +14,8 @@ linear de volumes delimitadores construída a partir de códigos de Morton
 
 > **Artigo final:** [`result/paper.pdf`](result/paper.pdf). A fonte LaTeX está em
 > [`paper/paper.tex`](paper/paper.tex); proposta e check-in são checkpoints.
+> **Apresentação:** [`result/slides.pdf`](result/slides.pdf), fonte em
+> [`slides/slides.tex`](slides/slides.tex).
 
 ## Perguntas do estudo
 
@@ -67,6 +69,8 @@ correcção de Holm.
 - **Manifesto do ambiente:** [`data/experimental-environment.md`](data/experimental-environment.md)
 - **Artigo final (PDF):** [`result/paper.pdf`](result/paper.pdf)
 - **Fonte do artigo:** [`paper/paper.tex`](paper/paper.tex)
+- **Apresentação (PDF):** [`result/slides.pdf`](result/slides.pdf)
+- **Fonte da apresentação:** [`slides/slides.tex`](slides/slides.tex)
 - **Proposta:** [`paper/proposal.tex`](paper/proposal.tex)
 - **Check-in:** [`paper/progress-checkin.tex`](paper/progress-checkin.tex)
 - **Testes:** [`tests/test_broadphase.cpp`](tests/test_broadphase.cpp)
@@ -87,6 +91,7 @@ make test
 make smoke
 make analysis
 make paper
+make slides
 ```
 
 - `make test` verifica as implementações sequenciais e paralelas contra força
@@ -99,6 +104,9 @@ make paper
   `acmart`/`sigplan`; o PDF entregue fica em `result/paper.pdf`. Se o
   `latexmk` já estiver no `PATH`, pode evitar-se o Nix com
   `make paper TEX_ENV=''`.
+- `make slides` compila a apresentação Beamer com o tema Metropolis; o PDF fica em
+  `result/slides.pdf`. Se o `latexmk` já estiver no `PATH`, use
+  `make slides TEX_ENV=''`.
 
 O benchmark completo pode ser repetido com:
 
@@ -159,7 +167,8 @@ src/                 Implementações e benchmarks
 tests/               Testes funcionais contra força bruta
 data/                CSVs, análise, manifesto e gráficos
 paper/               Artigo final, proposta, check-in e bibliografia
-result/              PDFs; só o artigo final é versionado
+slides/              Fonte LaTeX Beamer da apresentação
+result/              PDFs do artigo final e da apresentação
 build/               Binários e artefactos locais (ignorado pelo Git)
 ```
 

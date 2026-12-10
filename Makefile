@@ -13,7 +13,7 @@ THREAD_FLAGS := -pthread
 LIB_SOURCES := src/uniform_grid.cpp src/morton_bvh.cpp src/brute_force.cpp
 HEADERS := $(wildcard src/collision/*.hpp)
 
-.PHONY: all test benchmark benchmark-grid smoke analysis paper clean
+.PHONY: all test benchmark benchmark-grid smoke analysis paper slides clean
 
 all: $(BUILD_DIR)/broadphase_demo
 
@@ -54,6 +54,14 @@ paper: analysis
 	mkdir -p $(BUILD_DIR)/latex result
 	$(TEX_ENV) bash -c 'cd paper && latexmk -pdf -interaction=nonstopmode -outdir=../$(BUILD_DIR)/latex paper.tex'
 	cp $(BUILD_DIR)/latex/paper.pdf result/paper.pdf
+
+slides:
+	mkdir -p $(BUILD_DIR)/latex $(BUILD_DIR)/slides result
+	$(PYTHON) slides/prepare_figures.py data/scalability.svg data/boxplots_80000.svg $(BUILD_DIR)/slides
+	$(RSVG) -f pdf -o $(BUILD_DIR)/slides/scalability-en.pdf $(BUILD_DIR)/slides/scalability-en.svg
+	$(RSVG) -f pdf -o $(BUILD_DIR)/slides/boxplots-80000-en.pdf $(BUILD_DIR)/slides/boxplots-80000-en.svg
+	$(TEX_ENV) bash -c 'cd slides && latexmk -lualatex -interaction=nonstopmode -outdir=../$(BUILD_DIR)/latex slides.tex'
+	cp $(BUILD_DIR)/latex/slides.pdf result/slides.pdf
 
 test: $(BUILD_DIR)/broadphase_tests
 	./$(BUILD_DIR)/broadphase_tests

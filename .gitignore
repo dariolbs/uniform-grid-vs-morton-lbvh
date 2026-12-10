@@ -10,9 +10,10 @@
 *.dll
 *.exe
 
-# Ignore generated PDFs except the final paper required for submission.
+# Ignore generated PDFs except the final paper and presentation.
 /result/*
 !/result/paper.pdf
+!/result/slides.pdf
 *.aux
 *.bbl
 *.blg

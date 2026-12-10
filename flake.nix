@@ -1,5 +1,5 @@
 {
-  description = "PPC paper — acmart/sigplan toolchain";
+  description = "PPC project paper and presentation toolchain";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
@@ -17,7 +17,8 @@
       #   preprint  -> ships balance.sty
       #   ncctools  -> ships manyfoot.sty
       tex = pkgs.texliveSmall.withPackages (ps: [
-        ps.acmart ps.caption ps.multirow
+        ps.acmart ps.beamer ps.beamertheme-metropolis ps.booktabs ps.caption
+        ps.fira ps.multirow ps.pgfopts
         ps.amsmath ps.amscls ps.etoolbox ps.iftex ps.microtype ps.geometry ps.xkeyval
         ps.environ ps.trimspaces ps.comment ps.xstring
         ps.libertine ps.newtx ps.inconsolata ps.psnfss
