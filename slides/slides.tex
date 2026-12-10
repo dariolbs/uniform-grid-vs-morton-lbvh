@@ -11,6 +11,7 @@
 \metroset{background=light}
 \definecolor{PPCAccent}{HTML}{007F86}
 \definecolor{PPCInk}{HTML}{1F2937}
+\definecolor{PPCRay}{HTML}{C64E3B}
 \setbeamercolor{normal text}{fg=PPCInk,bg=white}
 \setbeamercolor{structure}{fg=PPCAccent}
 \setbeamercolor{frametitle}{fg=PPCInk,bg=white}
@@ -24,6 +25,7 @@
 \usepackage[sfdefault]{FiraSans}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usetikzlibrary{arrows.meta}
 
 \title[Parallel Collision Detection]{Uniform Grids vs. Morton-Code LBVHs\\for Parallel Collision Detection}
 \author[D\'ario Batista]{D\'ario Batista (60241)}
@@ -50,7 +52,7 @@
   \vfill
 \end{frame}
 
-% 0:28 -- Explain why the broad phase matters and the main structural trade-off.
+% 0:25 -- Remind the audience of the problem and frame this comparison.
 \begin{frame}{Why compare broad-phase structures?}
   \begin{columns}[T,onlytextwidth]
     \column{0.53\textwidth}
@@ -83,7 +85,103 @@
   these implementations on a multicore CPU.}
 \end{frame}
 
-% 0:24 -- Introduce the research questions, not a universal winner hypothesis.
+% 0:40 -- Visual explanation of cell lookup, bounding-box pruning, and ray tracing.
+\begin{frame}{How do the two structures skip unnecessary work?}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \column{0.49\textwidth}
+      \centering
+      \textbf{Uniform grid}
+
+      \begin{tikzpicture}[x=0.72cm,y=0.56cm,line cap=round]
+        % Cells touched by the horizontal ray are lightly highlighted.
+        \foreach \x in {0,...,5} {
+          \fill[PPCAccent!12] (\x,1) rectangle ++(1,1);
+        }
+        \draw[step=1,gray!45,thin] (0,0) grid (6,4);
+        \draw[rounded corners=1pt,fill=blue!12,draw=blue!65!black]
+          (0.6,1.0) rectangle (1.7,2.0);
+        \node[font=\scriptsize] at (1.15,1.5) {A};
+        \draw[rounded corners=1pt,fill=orange!18,draw=orange!75!black]
+          (2.2,0.6) rectangle (3.4,1.4);
+        \node[font=\scriptsize] at (2.8,1.0) {B};
+        \draw[rounded corners=1pt,fill=green!15,draw=green!55!black]
+          (4.1,2.4) rectangle (5.0,3.2);
+        \node[font=\scriptsize] at (4.55,2.8) {C};
+        \draw[rounded corners=1pt,fill=purple!12,draw=purple!60!black]
+          (0.7,2.8) rectangle (1.5,3.6);
+        \node[font=\scriptsize] at (1.1,3.2) {D};
+        \draw[PPCRay,very thick,-{Stealth[length=2mm]}]
+          (-0.15,1.5) -- (6.2,1.5)
+          node[pos=0.84,above,fill=white,inner sep=1pt,font=\tiny] {ray};
+      \end{tikzpicture}
+
+      \par\smallskip
+      {\scriptsize Objects occupy every cell they overlap; objects sharing a
+      cell become collision candidates.}
+
+    \column{0.49\textwidth}
+      \centering
+      \textbf{BVH: bounding-volume hierarchy}
+
+      \begin{tikzpicture}[x=0.72cm,y=0.56cm,line cap=round]
+        % Root and child bounds enclose groups of objects.
+        \draw[rounded corners=2pt,dashed,gray!80,thick]
+          (0.1,0.1) rectangle (5.9,3.9);
+        \node[font=\tiny,above right,fill=white,inner sep=1pt]
+          at (0.1,3.9) {root bound};
+        \draw[rounded corners=2pt,draw=PPCAccent,thick]
+          (0.35,0.35) rectangle (3.6,2.2);
+        \draw[rounded corners=2pt,draw=blue!65!black,thick]
+          (3.9,2.3) rectangle (5.7,3.7);
+        \draw[rounded corners=1pt,fill=blue!12,draw=blue!65!black]
+          (0.6,1.0) rectangle (1.7,2.0);
+        \node[font=\scriptsize] at (1.15,1.5) {A};
+        \draw[rounded corners=1pt,fill=orange!18,draw=orange!75!black]
+          (2.2,0.6) rectangle (3.4,1.4);
+        \node[font=\scriptsize] at (2.8,1.0) {B};
+        \draw[rounded corners=1pt,fill=green!15,draw=green!55!black]
+          (4.1,2.4) rectangle (5.0,3.2);
+        \node[font=\scriptsize] at (4.55,2.8) {C};
+        \draw[rounded corners=1pt,fill=purple!12,draw=purple!60!black]
+          (5.05,3.0) rectangle (5.55,3.5);
+        \node[font=\scriptsize] at (5.3,3.25) {D};
+        \draw[PPCRay,very thick,-{Stealth[length=2mm]}]
+          (-0.15,1.5) -- (6.2,1.5)
+          node[pos=0.84,above,fill=white,inner sep=1pt,font=\tiny] {ray};
+      \end{tikzpicture}
+
+      \begin{tikzpicture}[
+        x=0.72cm,y=0.40cm,font=\tiny,
+        every node/.style={draw,rounded corners,inner sep=1.5pt},
+        leaf/.style={fill=white},
+      ]
+        \node[fill=gray!10] (root) at (3,2.0) {root};
+        \node[fill=PPCAccent!12,draw=PPCAccent] (left) at (1.5,1.0) {hit};
+        \node[fill=PPCRay!10,draw=PPCRay] (right) at (4.5,1.0) {miss};
+        \node[leaf] (a) at (0.6,0) {A};
+        \node[leaf] (b) at (2.4,0) {B};
+        \node[leaf] (c) at (3.8,0) {C};
+        \node[leaf] (d) at (5.2,0) {D};
+        \draw[gray!75] (root) -- (left);
+        \draw[gray!75] (root) -- (right);
+        \draw[gray!75] (left) -- (a);
+        \draw[gray!75] (left) -- (b);
+        \draw[gray!75,dashed] (right) -- (c);
+        \draw[gray!75,dashed] (right) -- (d);
+      \end{tikzpicture}
+
+      \par\smallskip
+      {\scriptsize A missed bound prunes its subtree; Morton order builds this LBVH.}
+  \end{columns}
+
+  \begin{block}{A classic use: ray tracing}
+    Traverse ray-hit cells or BVH boxes and skip misses. Here, we apply the
+    same idea to collision pairs, not rays.
+  \end{block}
+\end{frame}
+
+% 0:22 -- Introduce the research questions, not a universal winner hypothesis.
 \begin{frame}{Research questions}
   \begin{enumerate}
     \item How do total runtime and scalability change with the number of workers?
@@ -134,57 +232,20 @@
   \end{columns}
 \end{frame}
 
-% 0:42 -- Read the median scalability curves; point out the log-scale axis.
-\begin{frame}{Result 1: scalability at 80,000 objects}
+% 1:10 -- Read the scaling curves and highlight representative 80k medians.
+\begin{frame}{Main results: workload and scalability}
   \centering
   \includegraphics[width=0.98\textwidth,height=0.69\textheight,keepaspectratio]{../build/slides/scalability-en.pdf}
 
   \vspace{-0.2em}
-  \small LBVH improves substantially from 1 to 8 workers in all three scenes.
-  The grid usually gets slower as workers are added.
-  \smallnote{Each condition uses one fixed generated scene; these medians do not show
-  variability across scenes.}
+  \begin{block}{At 80,000 objects}
+    LBVH with 8 workers has a descriptive speedup of about 3.2--3.3$\times$
+    (ratio of medians). In the uniform scene: 32.3 \(\rightarrow\) 9.8\,ms;
+    the parallel grid instead rises from 29.1 to 56.7\,ms.
+  \end{block}
 \end{frame}
 
-% 0:34 -- Use distribution plot to communicate workload differences and variability.
-\begin{frame}{Result 2: workload matters}
-  \centering
-  \includegraphics[width=0.98\textwidth,height=0.67\textheight,keepaspectratio]{../build/slides/boxplots-80000-en.pdf}
-
-  \vspace{-0.3em}
-  \small At 80k objects, the variable-size scene makes the grid especially costly;
-  the LBVH remains around 12\,ms with 8 workers.
-  \smallnote{Boxes show Q1--Q3, the centre line is the median, and whiskers are 1.5$\times$IQR;
-  timings reuse the same fixed scene.}
-\end{frame}
-
-% 0:35 -- Present a few exact medians and connect them to the curves.
-\begin{frame}{80k objects: representative median runtimes}
-  \centering
-  \small
-  \begin{tabular}{lrrrr}
-    \toprule
-    Scene & Grid, 1 & Grid, 8 & LBVH, 1 & LBVH, 8 \\
-    \midrule
-    Uniform        & 29.1 & 56.7 & 32.3 & 9.8 \\
-    Clustered      & 30.6 & 40.2 & 40.3 & 12.4 \\
-    Variable-size  & 284.9 & 267.2 & 38.0 & 11.8 \\
-    \bottomrule
-  \end{tabular}
-
-  \vspace{0.3em}
-  \small All times in milliseconds.
-
-  \begin{alertblock}{Descriptive takeaway}
-    LBVH with 8 workers is about 3.2--3.3$\times$ faster than its 1-worker
-    version by the ratio of medians. The parallel grid is slower in most
-    corresponding comparisons.
-  \end{alertblock}
-  \smallnote{A separate recursive sequential BVH baseline is shown in the boxplots; it is not
-  the same implementation as the 1-worker LBVH.}
-\end{frame}
-
-% 0:42 -- Explain why parallelism did not help the grid and where LBVH is limited.
+% 0:45 -- Explain why parallelism did not help the grid and where LBVH is limited.
 \begin{frame}{Where does the time go?}
   \begin{columns}[T,onlytextwidth]
     \column{0.49\textwidth}
@@ -212,7 +273,7 @@
   measurements are uninstrumented. Values are for 80k objects.}
 \end{frame}
 
-% 0:42 -- Carefully report effect and corrected significance.
+% 0:45 -- Carefully report effect and corrected significance.
 \begin{frame}{What can the statistics support?}
   \begin{itemize}
     \item Paired, exact Wilcoxon signed-rank tests on 11 repetitions; Holm
@@ -232,7 +293,7 @@
   \end{alertblock}
 \end{frame}
 
-% 0:28 -- Explain the principal limitations, particularly repeated scenes.
+% 0:27 -- Explain the principal limitations, particularly repeated scenes.
 \begin{frame}{Threats to validity}
   \begin{itemize}
     \item One machine; no CPU affinity or isolation; dynamic frequency and
@@ -251,7 +312,7 @@
   \end{block}
 \end{frame}
 
-% 0:33 -- End with concise answers and a defensible conclusion.
+% 0:34 -- End with concise answers and a defensible conclusion.
 \begin{frame}{Conclusion}
   \begin{itemize}
     \item \textbf{LBVH:} strong scaling in the measured workloads, with
@@ -262,8 +323,6 @@
           matter; corrected tests do not establish significance at 5\%.
   \end{itemize}
   \vspace{0.5em}
-  \textbf{Next:} sample multiple independent scenes, isolate size from variance,
-  tune grid cells, and repeat on other hardware.
 
   \vfill
   \centering

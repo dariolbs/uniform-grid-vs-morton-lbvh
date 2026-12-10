@@ -57,9 +57,8 @@ paper: analysis
 
 slides:
 	mkdir -p $(BUILD_DIR)/latex $(BUILD_DIR)/slides result
-	$(PYTHON) slides/prepare_figures.py data/scalability.svg data/boxplots_80000.svg $(BUILD_DIR)/slides
+	$(PYTHON) slides/prepare_figures.py data/scalability.svg $(BUILD_DIR)/slides
 	$(RSVG) -f pdf -o $(BUILD_DIR)/slides/scalability-en.pdf $(BUILD_DIR)/slides/scalability-en.svg
-	$(RSVG) -f pdf -o $(BUILD_DIR)/slides/boxplots-80000-en.pdf $(BUILD_DIR)/slides/boxplots-80000-en.svg
 	$(TEX_ENV) bash -c 'cd slides && latexmk -lualatex -interaction=nonstopmode -outdir=../$(BUILD_DIR)/latex slides.tex'
 	cp $(BUILD_DIR)/latex/slides.pdf result/slides.pdf
 
